@@ -38,6 +38,17 @@ STATE_NAMES = (
     "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
     "Delhi", "Jammu and Kashmir", "Ladakh",
 )
+CITY_STATES = {
+    "ahmedabad": "Gujarat", "bengaluru": "Karnataka", "bhubaneswar": "Odisha",
+    "chennai": "Tamil Nadu", "coimbatore": "Tamil Nadu", "delhi": "Delhi",
+    "faridabad": "Haryana", "gurugram": "Haryana", "gurgaon": "Haryana",
+    "hyderabad": "Telangana", "jaipur": "Rajasthan", "kochi": "Kerala",
+    "kolkata": "West Bengal", "lucknow": "Uttar Pradesh", "madurai": "Tamil Nadu",
+    "mumbai": "Maharashtra", "mysuru": "Karnataka", "noida": "Uttar Pradesh",
+    "panchkula": "Haryana", "pune": "Maharashtra", "surat": "Gujarat",
+    "thiruvananthapuram": "Kerala", "thrissur": "Kerala", "trichy": "Tamil Nadu",
+    "tiruchirappalli": "Tamil Nadu",
+}
 
 
 class ListingPageParser(HTMLParser):
@@ -116,6 +127,7 @@ def parse_date(value):
     value = " ".join(value.replace(",", " ").split())
     patterns = (
         "%d/%m/%Y %I:%M %p", "%d-%m-%Y %I:%M %p", "%d.%m.%Y %I:%M %p",
+        "%d/%m/%Y %H:%M:%S", "%d-%m-%Y %H:%M:%S", "%d.%m.%Y %H:%M:%S",
         "%d/%m/%Y %H:%M", "%d-%m-%Y %H:%M", "%d.%m.%Y %H:%M",
         "%Y/%m/%d %H:%M", "%Y-%m-%d %H:%M",
         "%d %b %Y %I:%M %p", "%d %B %Y %I:%M %p",
@@ -184,7 +196,19 @@ def money_value(text, labels):
 
 def infer_state(text):
     lowered = text.lower()
-    return next((state for state in STATE_NAMES if state.lower() in lowered), "Not specified")
+    state = next((state for state in STATE_NAMES if state.lower() in lowered), "")
+    if state:
+        return state
+    for city, city_state in CITY_STATES.items():
+        if re.search(rf"\b{re.escape(city)}\b", lowered):
+            return city_state
+    return "Not specified"
+
+
+def format_auction_date(parsed, original):
+    if re.search(r"\d{1,2}:\d{2}", original):
+        return parsed.strftime("%d %b %Y, %I:%M %p")
+    return parsed.strftime("%d %b %Y")
 
 
 def parse_notice_text(text, source, notice_url):
@@ -209,13 +233,13 @@ def parse_notice_text(text, source, notice_url):
         "id": f"LIVE-{digest}",
         "property": property_description[:180],
         "location": location[:160] or "See official notice",
-        "state": infer_state(f"{location} {property_description} {text[:5000]}"),
+        "state": infer_state(f"{location} {property_description}"),
         "bank": bank,
         "assetType": "Property",
         "area": area[:80] or "See official notice",
         "reservePrice": f"₹{reserve}" if reserve else "See official notice",
         "emd": f"₹{emd}" if emd else "See official notice",
-        "auctionDate": auction_date.strftime("%d %b %Y, %I:%M %p"),
+        "auctionDate": format_auction_date(auction_date, date_line),
         "auctionDateIso": auction_date.date().isoformat(),
         "inspectionDate": "See official notice",
         "possessionType": possession[:80] or "See official notice",
@@ -391,6 +415,7 @@ def parse_table_rows(parser, source):
             if property_column is None or date_column is None:
                 continue
             location_column = column_index(headers, ("location", "city", "district", "state"))
+            state_column = column_index(headers, ("state", "statename"))
             bank_column = column_index(headers, ("bankname", "bank", "financialinstitution", "institution"))
             reserve_column = column_index(headers, ("reserveprice", "reserveamount", "upsetprice"))
             emd_column = column_index(headers, ("emd", "earnestmoneydeposit"))
@@ -410,6 +435,7 @@ def parse_table_rows(parser, source):
                 if not prop or normalized(prop) in ("property", "propertydescription", "assetdescription"):
                     continue
                 location = values[location_column] if location_column is not None and location_column < len(values) else ""
+                state = values[state_column] if state_column is not None and state_column < len(values) else ""
                 bank = values[bank_column] if bank_column is not None and bank_column < len(values) else source["bank"]
                 reserve = values[reserve_column] if reserve_column is not None and reserve_column < len(values) else ""
                 emd = values[emd_column] if emd_column is not None and emd_column < len(values) else ""
@@ -419,13 +445,13 @@ def parse_table_rows(parser, source):
                     "id": f"LIVE-{digest}",
                     "property": prop[:180],
                     "location": location[:160] or "See official notice",
-                    "state": infer_state(" ".join(values)),
+                    "state": state or infer_state(f"{location} {prop}"),
                     "bank": bank or source["bank"],
                     "assetType": "Property",
                     "area": area or "See official notice",
                     "reservePrice": reserve or "See official notice",
                     "emd": emd or "See official notice",
-                    "auctionDate": auction_date.strftime("%d %b %Y, %I:%M %p"),
+                    "auctionDate": format_auction_date(auction_date, values[date_column]),
                     "auctionDateIso": auction_date.date().isoformat(),
                     "inspectionDate": "See official notice",
                     "possessionType": "See official notice",

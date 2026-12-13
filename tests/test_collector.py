@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from collector import ListingPageParser, existing_live_listings, is_allowed_notice_url, notice_link_from_page, parse_date, parse_notice_text, parse_table_rows
+from collector import ListingPageParser, existing_live_listings, format_auction_date, infer_state, is_allowed_notice_url, notice_link_from_page, parse_date, parse_notice_text, parse_table_rows
 
 
 class CollectorTests(unittest.TestCase):
@@ -67,6 +67,13 @@ class CollectorTests(unittest.TestCase):
         parsed = parse_date("05/06/2027")
         self.assertEqual((parsed.month, parsed.day), (6, 5))
 
+    def test_infers_state_from_city_without_using_bank_name(self):
+        self.assertEqual(infer_state("Kolkata"), "West Bengal")
+
+    def test_date_only_listing_does_not_show_a_fake_midnight_time(self):
+        parsed = parse_date("22/01/2027")
+        self.assertEqual(format_auction_date(parsed, "22/01/2027"), "22 Jan 2027")
+
     def test_demo_records_are_never_carried_forward_as_live_data(self):
         current = {
             "isDemo": True,
@@ -89,7 +96,7 @@ class CollectorTests(unittest.TestCase):
         <table>
           <tr><th>Institution</th><th>Property Details</th><th>City</th>
               <th>Reserve Price</th><th>Auction Date</th><th>View</th></tr>
-          <tr><td>SBI</td><td>Flat in Sector 8, Haryana</td><td>Gurugram</td>
+          <tr><td>Karnataka Bank</td><td>Flat in Salt Lake</td><td>Kolkata</td>
               <td>₹50,00,000</td><td>{self.future_date}</td>
               <td><a href="/property/123">View</a></td></tr>
         </table>
@@ -102,7 +109,8 @@ class CollectorTests(unittest.TestCase):
 
         notice_url = notice_link_from_page(detail, "https://bankauctions.in/property/123", source)
 
-        self.assertEqual(candidate["bank"], "SBI")
+        self.assertEqual(candidate["bank"], "Karnataka Bank")
+        self.assertEqual(candidate["state"], "West Bengal")
         self.assertEqual(candidate["_detailUrl"], "https://bankauctions.in/property/123")
         self.assertEqual(notice_url, "https://sbi.bank.in/sale-notice.pdf")
 
