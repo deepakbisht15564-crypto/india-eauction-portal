@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-13T10:55:00+00:00",
-  "checkedAt": "2026-12-13T11:42:44.428750+00:00",
+  "checkedAt": "2026-12-13T11:48:09.460714+00:00",
   "isDemo": true,
   "note": "DEMO ONLY: No live notice could be parsed from the checked sources. Displayed sample properties are fictional and cannot be used to bid.",
   "sources": [
@@ -24,14 +24,32 @@
       "name": "State Bank of India",
       "url": "https://sbi.bank.in/",
       "available": true,
-      "pagesChecked": 5,
-      "listingsFound": 0
+      "pagesChecked": 4,
+      "pagesCheckedUrls": [
+        "https://sbi.bank.in/",
+        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices",
+        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/arc-drt",
+        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/bank-e-auctions"
+      ],
+      "tableRowsSeen": 0,
+      "noticeFilesChecked": 4,
+      "listingsFound": 0,
+      "error": "HTTP Error 404: Not Found"
     },
     {
       "name": "Punjab National Bank",
       "url": "https://pnb.bank.in/",
       "available": true,
       "pagesChecked": 5,
+      "pagesCheckedUrls": [
+        "https://pnb.bank.in/",
+        "https://pnb.bank.in/Page-Not-Found.html",
+        "https://pnb.bank.in/EAuction.aspx",
+        "https://pnb.bank.in/EAuction-Archive.aspx",
+        "https://pnb.bank.in/Page-Not-Found.html"
+      ],
+      "tableRowsSeen": 46,
+      "noticeFilesChecked": 4,
       "listingsFound": 0
     },
     {
@@ -39,7 +57,11 @@
       "url": "https://www.bankofbaroda.in/",
       "available": false,
       "pagesChecked": 0,
-      "listingsFound": 0
+      "pagesCheckedUrls": [],
+      "tableRowsSeen": 0,
+      "noticeFilesChecked": 0,
+      "listingsFound": 0,
+      "error": "Source redirected outside its official domain"
     },
     {
       "name": "HDFC Bank",
