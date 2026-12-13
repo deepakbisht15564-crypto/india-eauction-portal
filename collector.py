@@ -369,13 +369,22 @@ def parse_table_rows(parser, source):
 
 
 def discover_source(source, robots_cache):
-    status = {"name": source["name"], "url": source["url"], "available": False, "pagesChecked": 0, "listingsFound": 0}
+    status = {
+        "name": source["name"],
+        "url": source["url"],
+        "available": False,
+        "pagesChecked": 0,
+        "pagesCheckedUrls": [],
+        "tableRowsSeen": 0,
+        "noticeFilesChecked": 0,
+        "listingsFound": 0,
+    }
     parser_robots = robots_for(source, robots_cache)
     if not parser_robots.can_fetch(USER_AGENT, source["url"]):
         status["error"] = "robots.txt disallows the source page"
         return [], status
 
-    pages = [source["url"]] + sitemap_pages(source, parser_robots)
+    pages = [source["url"]] + source.get("listingPages", []) + sitemap_pages(source, parser_robots)
     listings = []
     notice_count = 0
     visited = set()
@@ -389,11 +398,14 @@ def discover_source(source, robots_cache):
         try:
             final_url, content_type, content = fetch_url(page_url)
             if not is_source_url(final_url, source):
+                status["error"] = "Source redirected outside its official domain"
                 continue
             status["available"] = True
             status["pagesChecked"] += 1
+            status["pagesCheckedUrls"].append(final_url)
             parser = ListingPageParser()
             parser.feed(content.decode("utf-8", errors="replace"))
+            status["tableRowsSeen"] += sum(len(table) for table in parser.tables)
             listings.extend(parse_table_rows(parser, source))
 
             for link in parser.links:
@@ -421,6 +433,7 @@ def discover_source(source, robots_cache):
                     notice_final_url, notice_type, notice_content = fetch_url(notice_url)
                     if not is_source_url(notice_final_url, source):
                         continue
+                    status["noticeFilesChecked"] += 1
                     notice_text = extract_pdf_text(notice_content)
                     if notice_text:
                         listing = parse_notice_text(notice_text, source, notice_final_url)

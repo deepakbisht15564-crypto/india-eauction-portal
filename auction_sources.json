@@ -3,6 +3,7 @@
     {
       "name": "BAANKNET",
       "url": "https://www.baanknet.com/",
+      "listingPages": ["https://www.baanknet.com/Home/AuctionData"],
       "bank": "Participating bank (see official notice)"
     },
     {
@@ -13,21 +14,25 @@
     {
       "name": "State Bank of India",
       "url": "https://sbi.bank.in/",
+      "listingPages": ["https://sbi.bank.in/web/interest-rates/auction-notices"],
       "bank": "State Bank of India (SBI)"
     },
     {
       "name": "Punjab National Bank",
       "url": "https://pnb.bank.in/",
+      "listingPages": ["https://pnb.bank.in/En/auction-of-property.aspx"],
       "bank": "Punjab National Bank (PNB)"
     },
     {
       "name": "Bank of Baroda",
       "url": "https://www.bankofbaroda.in/",
+      "listingPages": ["https://www.bankofbaroda.in/e-auction"],
       "bank": "Bank of Baroda (BOB)"
     },
     {
       "name": "HDFC Bank",
       "url": "https://www.hdfcbank.com/",
+      "listingPages": ["https://www.hdfcbank.com/personal/resources/auction-notices"],
       "bank": "HDFC Bank"
     }
   ]
