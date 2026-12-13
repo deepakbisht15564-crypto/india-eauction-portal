@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-12-13T12:19:49.286143+00:00",
-  "checkedAt": "2026-12-13T12:19:49.286143+00:00",
+  "updatedAt": "2026-12-13T12:29:56.096152+00:00",
+  "checkedAt": "2026-12-13T12:29:56.096152+00:00",
   "isDemo": false,
   "note": "10 upcoming listing(s) were parsed from public bank/portal pages. Automatically extracted details may be incomplete; open and verify every original sale notice before relying on it.",
   "sources": [
@@ -24,18 +24,16 @@
       "name": "State Bank of India",
       "url": "https://sbi.bank.in/",
       "available": true,
-      "pagesChecked": 5,
+      "pagesChecked": 3,
       "pagesCheckedUrls": [
         "https://sbi.bank.in/",
-        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/bank-e-auctions",
         "https://sbi.bank.in/web/sbi-in-the-news/auction-notices",
-        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/arc-drt",
-        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/mega-e-auction"
+        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/arc-drt"
       ],
       "tableRowsSeen": 0,
       "tableHeaders": [],
-      "noticeFilesChecked": 4,
-      "noticePdfsWithText": 4,
+      "noticeFilesChecked": 12,
+      "noticePdfsWithText": 12,
       "noticeParseDiagnostics": [
         {
           "hasAuctionDateLabel": false,
@@ -74,7 +72,10 @@
           ]
         }
       ],
-      "listingsFound": 0
+      "noticeReadFailures": 0,
+      "detailFetchFailures": 0,
+      "listingsFound": 0,
+      "error": "<urlopen error [Errno 101] Network is unreachable>"
     },
     {
       "name": "Punjab National Bank",
@@ -100,8 +101,8 @@
           "No third party/broker involvement allowed"
         ]
       ],
-      "noticeFilesChecked": 4,
-      "noticePdfsWithText": 4,
+      "noticeFilesChecked": 5,
+      "noticePdfsWithText": 5,
       "noticeParseDiagnostics": [
         {
           "hasAuctionDateLabel": false,
@@ -136,6 +137,8 @@
           "dateExamples": []
         }
       ],
+      "noticeReadFailures": 0,
+      "detailFetchFailures": 0,
       "listingsFound": 0
     },
     {
@@ -152,8 +155,8 @@
       ],
       "tableRowsSeen": 0,
       "tableHeaders": [],
-      "noticeFilesChecked": 4,
-      "noticePdfsWithText": 4,
+      "noticeFilesChecked": 12,
+      "noticePdfsWithText": 11,
       "noticeParseDiagnostics": [
         {
           "hasAuctionDateLabel": false,
@@ -188,6 +191,8 @@
           "dateExamples": []
         }
       ],
+      "noticeReadFailures": 0,
+      "detailFetchFailures": 0,
       "listingsFound": 0
     },
     {
@@ -241,31 +246,33 @@
         ]
       ],
       "noticeFilesChecked": 20,
-      "noticePdfsWithText": 0,
+      "noticePdfsWithText": 9,
       "noticeParseDiagnostics": [],
+      "noticeReadFailures": 0,
+      "detailFetchFailures": 0,
       "listingsFound": 10
     }
   ],
   "auctions": [
     {
       "id": "LIVE-36BDFA72B91B",
-      "property": "Land and building extent 607 Sq Mtr",
-      "location": "Trichy",
+      "property": "Terms and Conditions of E - Auction",
+      "location": ", in Trichy Registration District, in",
       "state": "Tamil Nadu",
       "bank": "Repco Home Finance Limited",
       "assetType": "Property",
       "area": "See official notice",
-      "reservePrice": "₹42,33,000",
-      "emd": "See official notice",
+      "reservePrice": "₹10",
+      "emd": "₹10",
       "auctionDate": "22 Jan 2027",
       "auctionDateIso": "2027-01-22",
       "inspectionDate": "See official notice",
-      "possessionType": "See official notice",
+      "possessionType": "of the",
       "noticeUrl": "https://bankauctions.in/wp-content/uploads/2026/12/6b192a7336038262328340.pdf",
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.513647+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.059795+00:00",
       "isDemo": false
     },
     {
@@ -286,7 +293,7 @@
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.514011+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.059977+00:00",
       "isDemo": false
     },
     {
@@ -307,7 +314,7 @@
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.514365+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.060148+00:00",
       "isDemo": false
     },
     {
@@ -328,7 +335,7 @@
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.514727+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.060513+00:00",
       "isDemo": false
     },
     {
@@ -349,7 +356,7 @@
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.515058+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.060694+00:00",
       "isDemo": false
     },
     {
@@ -370,7 +377,7 @@
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.515350+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.060830+00:00",
       "isDemo": false
     },
     {
@@ -391,7 +398,7 @@
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.515691+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.060960+00:00",
       "isDemo": false
     },
     {
@@ -412,7 +419,7 @@
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.515979+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.061090+00:00",
       "isDemo": false
     },
     {
@@ -433,7 +440,7 @@
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.516271+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.061228+00:00",
       "isDemo": false
     },
     {
@@ -454,7 +461,7 @@
       "noticeSourceType": "aggregator",
       "sourceUrl": "https://bankauctions.in/",
       "sourceName": "BankAuctions.in public aggregator",
-      "lastVerifiedAt": "2026-12-13T12:19:40.516586+00:00",
+      "lastVerifiedAt": "2026-12-13T12:29:47.061511+00:00",
       "isDemo": false
     }
   ]
