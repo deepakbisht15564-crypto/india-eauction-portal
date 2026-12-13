@@ -12,6 +12,10 @@ Open <http://127.0.0.1:4173>.
 
 The static site can also be hosted on GitHub Pages. It falls back to `auctions.json` when the Python API is not available; the refresh button cannot fetch or publish live listings on static hosting.
 
+## GitHub Pages deployment
+
+The workflow in `.github/workflows/pages.yml` deploys the repository root whenever a commit is pushed to `main`. Enable GitHub Pages for the repository with **Build and deployment → GitHub Actions** if it is not enabled automatically. The deployed page is static and uses the demo JSON dataset.
+
 ## Demo dataset and notices
 
 `auctions.json` contains 18 **fictional demo records** dated January and February 2027, covering sample bank auctions in Haryana, Delhi, Maharashtra, Uttar Pradesh and other states. Bank names, property details, amounts, dates and borrowers are illustrative only. They are not verified or published bank auction listings.
