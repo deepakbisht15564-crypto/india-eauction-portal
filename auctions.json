@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-13T10:55:00+00:00",
-  "checkedAt": "2026-12-13T11:38:53.303611+00:00",
+  "checkedAt": "2026-12-13T11:42:44.428750+00:00",
   "isDemo": true,
   "note": "DEMO ONLY: No live notice could be parsed from the checked sources. Displayed sample properties are fictional and cannot be used to bid.",
   "sources": [
@@ -10,7 +10,7 @@
       "available": false,
       "pagesChecked": 0,
       "listingsFound": 0,
-      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+      "error": "HTTP Error 403: Forbidden"
     },
     {
       "name": "IBAPI",
@@ -18,31 +18,28 @@
       "available": false,
       "pagesChecked": 0,
       "listingsFound": 0,
-      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+      "error": "<urlopen error timed out>"
     },
     {
       "name": "State Bank of India",
       "url": "https://sbi.bank.in/",
-      "available": false,
-      "pagesChecked": 0,
-      "listingsFound": 0,
-      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+      "available": true,
+      "pagesChecked": 5,
+      "listingsFound": 0
     },
     {
       "name": "Punjab National Bank",
       "url": "https://pnb.bank.in/",
-      "available": false,
-      "pagesChecked": 0,
-      "listingsFound": 0,
-      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+      "available": true,
+      "pagesChecked": 5,
+      "listingsFound": 0
     },
     {
       "name": "Bank of Baroda",
       "url": "https://www.bankofbaroda.in/",
       "available": false,
       "pagesChecked": 0,
-      "listingsFound": 0,
-      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+      "listingsFound": 0
     },
     {
       "name": "HDFC Bank",
@@ -50,7 +47,7 @@
       "available": false,
       "pagesChecked": 0,
       "listingsFound": 0,
-      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+      "error": "HTTP Error 403: Forbidden"
     }
   ],
   "auctions": [
