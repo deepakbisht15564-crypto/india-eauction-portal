@@ -17,7 +17,9 @@ function exportProperties(properties) {
     ["Bank / authority", "bank"], ["Reserve price", "reservePrice"],
     ["Auction date", "auctionDate"], ["Inspection date", "inspectionDate"],
     ["EMD", "emd"], ["Possession", "possessionType"],
-    ["Source", "sourceName"], ["Source page", "sourceUrl"],
+    ["Verification", "verificationLevel"], ["Source", "sourceName"],
+    ["Source page", "sourceUrl"], ["Official image URL", "imageUrl"],
+    ["Image source page", "imageSourceUrl"],
     ["Sale notice URL", "noticeUrl"]
   ];
   const row = (values) => `<Row>${values.map((value) =>

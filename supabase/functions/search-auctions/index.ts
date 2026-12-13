@@ -58,7 +58,7 @@ Deno.serve(async (request) => {
     }
 
     let query = admin.from("auction_properties")
-      .select("id,property_name,location,state,bank,asset_type,auction_date,reserve_price")
+      .select("id,property_name,location,state,bank,asset_type,auction_date,reserve_price,payload")
       .eq("is_active", true);
     const keyword = typeof body.keyword === "string" ? body.keyword.trim().slice(0, 100) : "";
     const state = typeof body.state === "string" ? body.state.trim().slice(0, 80) : "";
@@ -101,6 +101,10 @@ Deno.serve(async (request) => {
         assetType: row.asset_type,
         auctionDate: row.auction_date,
         reservePrice: row.reserve_price,
+        imageUrl: row.payload?.imageUrl || null,
+        imageAlt: row.payload?.imageAlt || null,
+        noticeSourceType: row.payload?.noticeSourceType || "official",
+        verificationLevel: row.payload?.verificationLevel || "official-bank-listing",
       })),
       isOwner,
       subscriptionActive,

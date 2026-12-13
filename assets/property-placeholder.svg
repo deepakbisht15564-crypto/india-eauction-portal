@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" fill="none">
+  <rect width="1200" height="720" fill="#E8EEE9"/>
+  <circle cx="958" cy="177" r="95" fill="#D9E5DB"/>
+  <path d="M0 513.5 265 341l206 142 175-118 233 169 143-112 178 113v185H0v-206.5Z" fill="#D3E1D6"/>
+  <path d="m250 420 146-122 151 122v155H250V420Z" fill="#F8FAF8"/>
+  <path d="m214 425 182-151 186 151" stroke="#718C78" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M359 575V464h78v111" stroke="#9CB19F" stroke-width="15"/>
+  <path d="M281 466h48v52h-48zM458 466h48v52h-48z" fill="#D7E5D9"/>
+  <rect x="0" y="607" width="1200" height="113" fill="#E2EAE3"/>
+  <text x="600" y="662" fill="#587060" font-family="Arial,sans-serif" font-size="24" font-weight="700" text-anchor="middle" letter-spacing="3">OFFICIAL PROPERTY PHOTO NOT PROVIDED</text>
+</svg>

@@ -24,11 +24,12 @@ MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 FETCH_TIMEOUT_SECONDS = 10
 MAX_PAGES_PER_SOURCE = 5
 MAX_NOTICES_PER_SOURCE = 12
-ALLOWED_NOTICE_DOMAINS = (
+OFFICIAL_NOTICE_DOMAINS = (
     "baanknet.com", "ibapi.in", "sbi.bank.in", "sbi.co.in", "pnb.bank.in",
     "bankofbaroda.bank.in", "bankofbaroda.in", "hdfcbank.com",
-    "mstcecommerce.com", "bankauctions.in",
+    "mstcecommerce.com",
 )
+AGGREGATOR_DOMAINS = ("bankauctions.in",)
 AUCTION_WORDS = ("auction", "e-auction", "eauction", "sale-notice", "sale_notice")
 STATE_NAMES = (
     "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
@@ -57,6 +58,7 @@ class ListingPageParser(HTMLParser):
         self.rows = []
         self.tables = []
         self.links = []
+        self.images = []
         self.page_text = []
         self.row = None
         self.table = None
@@ -70,7 +72,7 @@ class ListingPageParser(HTMLParser):
         elif tag == "tr":
             self.row = []
         elif tag in ("td", "th") and self.row is not None:
-            self.cell = {"text": [], "links": []}
+            self.cell = {"text": [], "links": [], "images": []}
             self.row.append(self.cell)
         elif tag == "a" and attrs.get("href"):
             href = urllib.parse.urljoin(self.get_starttag_text() or "", attrs["href"])
@@ -78,6 +80,18 @@ class ListingPageParser(HTMLParser):
             if self.cell is not None:
                 self.cell["links"].append(self.anchor)
             self.links.append(self.anchor)
+        elif tag == "img":
+            image_src = attrs.get("data-src") or attrs.get("data-original") or attrs.get("src")
+            if not image_src and attrs.get("srcset"):
+                image_src = attrs["srcset"].split(",", 1)[0].strip().split()[0]
+            image = {
+                "src": image_src or "",
+                "alt": attrs.get("alt", ""),
+            }
+            if image["src"]:
+                self.images.append(image)
+                if self.cell is not None:
+                    self.cell["images"].append(image)
         elif tag == "br" and self.cell is not None:
             self.cell["text"].append(" ")
 
@@ -245,6 +259,7 @@ def parse_notice_text(text, source, notice_url):
         "possessionType": possession[:80] or "See official notice",
         "noticeUrl": notice_url,
         "noticeSourceType": notice_source_type(notice_url),
+        "verificationLevel": "official-notice-text",
         "sourceUrl": source["url"],
         "sourceName": source["name"],
         "lastVerifiedAt": datetime.now(timezone.utc).isoformat(),
@@ -280,6 +295,17 @@ def extract_pdf_text(content):
         return ""
 
 
+def extract_notice_text(content, content_type):
+    pdf_text = extract_pdf_text(content)
+    if pdf_text:
+        return pdf_text
+    if "html" not in content_type.lower() and not content.lstrip().startswith(b"<!doctype html"):
+        return ""
+    parser = ListingPageParser()
+    parser.feed(content.decode("utf-8", errors="replace"))
+    return "\n".join(parser.page_text)
+
+
 def source_host(source):
     return (urllib.parse.urlparse(source["url"]).hostname or "").lower()
 
@@ -301,12 +327,27 @@ def is_allowed_notice_url(url):
     if parsed.scheme != "https" or not parsed.hostname:
         return False
     host = parsed.hostname.lower()
-    return any(host == domain or host.endswith("." + domain) for domain in ALLOWED_NOTICE_DOMAINS)
+    return any(host == domain or host.endswith("." + domain) for domain in OFFICIAL_NOTICE_DOMAINS)
 
 
 def notice_source_type(url):
     host = (urllib.parse.urlparse(url).hostname or "").lower()
-    return "aggregator" if host == "bankauctions.in" or host.endswith(".bankauctions.in") else "official"
+    if is_allowed_notice_url(url):
+        return "official"
+    if any(host == domain or host.endswith("." + domain) for domain in AGGREGATOR_DOMAINS):
+        return "aggregator"
+    return "unverified"
+
+
+def bank_name_matches(bank, notice_text):
+    bank_name = normalized(bank)
+    text = normalized(notice_text)
+    if bank_name and bank_name in text:
+        return True
+    for suffix in ("limited", "ltd", "private", "pvt"):
+        if bank_name.endswith(suffix):
+            bank_name = bank_name[:-len(suffix)]
+    return bool(bank_name and bank_name in text)
 
 
 def enrich_listing_from_notice(text, listing):
@@ -342,6 +383,69 @@ def enrich_listing_from_notice(text, listing):
     inspection_date = parse_date(inspection_match.group(0)) if inspection_match else None
     if inspection_date:
         listing["inspectionDate"] = format_auction_date(inspection_date, inspection_line)
+    return listing
+
+
+def robots_for_url(url, robots_cache):
+    parsed = urllib.parse.urlparse(url)
+    origin = f"{parsed.scheme}://{parsed.netloc}"
+    return robots_for({"url": origin + "/"}, robots_cache)
+
+
+def verify_listing_notice(listing, source, robots_cache, status):
+    notice_url = listing.get("noticeUrl", "")
+    if not is_allowed_notice_url(notice_url) or status["noticeFilesChecked"] >= MAX_NOTICES_PER_SOURCE:
+        return None
+    try:
+        notice_robots = robots_for_url(notice_url, robots_cache)
+        if not notice_robots.can_fetch(USER_AGENT, notice_url):
+            return None
+        time.sleep(0.35)
+        notice_final_url, notice_content_type, notice_content = fetch_url(notice_url)
+    except (urllib.error.URLError, OSError, ValueError):
+        status["noticeReadFailures"] += 1
+        return None
+    if not is_allowed_notice_url(notice_final_url):
+        return None
+
+    status["noticeFilesChecked"] += 1
+    notice_text = extract_notice_text(notice_content, notice_content_type)
+    if not notice_text:
+        return listing if is_allowed_notice_url(source["url"]) else None
+    status["noticePdfsWithText"] += 1
+    if len(status["noticeParseDiagnostics"]) < 4:
+        status["noticeParseDiagnostics"].append(notice_diagnostics(notice_text))
+
+    official_listing = parse_notice_text(notice_text, source, notice_final_url)
+    if not official_listing:
+        if not is_allowed_notice_url(source["url"]):
+            return None
+        return enrich_listing_from_notice(notice_text, listing)
+
+    if not is_allowed_notice_url(source["url"]):
+        bank = listing.get("bank", "").strip()
+        if not bank or normalized(bank) in ("seeofficialnotice", "participatingbank"):
+            return None
+        if not bank_name_matches(bank, notice_text):
+            return None
+
+        official_listing["bank"] = bank
+        discovery_name = source["name"]
+        discovery_url = source["url"]
+        official_listing["discoverySourceName"] = discovery_name
+        official_listing["discoverySourceUrl"] = discovery_url
+        official_listing["sourceName"] = urllib.parse.urlparse(notice_final_url).hostname or "Official sale notice"
+        official_listing["sourceUrl"] = notice_final_url
+        official_listing["id"] = "LIVE-" + hashlib.sha256(
+            f"{notice_final_url}|{official_listing['auctionDateIso']}".encode()
+        ).hexdigest()[:12].upper()
+        official_listing["verificationLevel"] = "official-notice-text"
+        return official_listing
+
+    listing = enrich_listing_from_notice(notice_text, listing)
+    listing["noticeUrl"] = notice_final_url
+    listing["noticeSourceType"] = "official"
+    listing["verificationLevel"] = "official-notice-text"
     return listing
 
 
@@ -400,6 +504,7 @@ def sitemap_pages(source, robots):
 
 
 def notice_link_for(row, source):
+    matches = []
     for cell in row:
         for link in cell["links"]:
             url = urllib.parse.urljoin(source["url"], link["href"])
@@ -409,14 +514,15 @@ def notice_link_for(row, source):
                 or "notice" in label
                 or "notice" in url.lower()
             ):
-                return url
-    return ""
+                matches.append(url)
+    return next((url for url in matches if is_allowed_notice_url(url)), matches[0] if matches else "")
 
 
-def detail_link_for(row, source):
+def detail_link_for(row, source, page_url=None):
+    page_url = page_url or source["url"]
     for cell in row:
         for link in cell["links"]:
-            url = urllib.parse.urljoin(source["url"], link["href"])
+            url = urllib.parse.urljoin(page_url, link["href"])
             label = " ".join(link["text"]).lower()
             if (
                 is_source_url(url, source)
@@ -432,16 +538,35 @@ def notice_link_from_page(parser, page_url, source):
     for link in parser.links:
         url = urllib.parse.urljoin(page_url, link["href"])
         label = " ".join(link["text"]).lower()
-        if not (is_source_url(url, source) or is_allowed_notice_url(url)):
+        if not is_allowed_notice_url(url):
             continue
         is_pdf = url.lower().split("?", 1)[0].endswith(".pdf")
         if is_pdf or "sale notice" in label or "auction notice" in label or "e-auction notice" in label:
             matches.append(url)
-    return next((url for url in matches if notice_source_type(url) == "official"), matches[0] if matches else "")
+    return matches[0] if matches else ""
 
 
-def parse_table_rows(parser, source):
+def official_image_for(row, source, page_url):
+    if not is_allowed_notice_url(source["url"]):
+        return None
+    for cell in row:
+        for image in cell.get("images", []):
+            image_description = f"{image['src']} {image['alt']}".lower()
+            if any(word in image_description for word in ("logo", "icon", "banner", "captcha", "avatar", "seal")):
+                continue
+            image_url = urllib.parse.urljoin(page_url, image["src"])
+            if is_allowed_notice_url(image_url):
+                return {
+                    "imageUrl": image_url,
+                    "imageAlt": image["alt"][:160],
+                    "imageSourceUrl": page_url,
+                }
+    return None
+
+
+def parse_table_rows(parser, source, page_url=None):
     found = []
+    page_url = page_url or source["url"]
     property_terms = ("propertydescription", "assetdescription", "nameofproperty", "propertyname", "property")
     date_terms = ("auctiondate", "auctionstartdate", "auctiondatetime", "dateofauction", "eauctiondate")
     for table in parser.tables:
@@ -464,8 +589,10 @@ def parse_table_rows(parser, source):
                 auction_date = parse_date(values[date_column])
                 if not auction_date or auction_date.date() < datetime.now(timezone.utc).date():
                     continue
-                notice_url = notice_link_for(row, source)
-                detail_url = detail_link_for(row, source) if not notice_url else ""
+                notice_url = notice_link_for(row, {**source, "url": page_url})
+                if not is_allowed_notice_url(notice_url):
+                    notice_url = ""
+                detail_url = detail_link_for(row, source, page_url) if not notice_url else ""
                 if not notice_url and not detail_url:
                     continue
                 prop = values[property_column].strip()
@@ -496,9 +623,13 @@ def parse_table_rows(parser, source):
                     "noticeSourceType": notice_source_type(notice_url) if notice_url else "",
                     "sourceUrl": source["url"],
                     "sourceName": source["name"],
+                    "verificationLevel": "official-bank-listing" if is_allowed_notice_url(source["url"]) else "pending-official-notice",
                     "lastVerifiedAt": datetime.now(timezone.utc).isoformat(),
                     "isDemo": False,
                 }
+                image_details = official_image_for(row, source, page_url)
+                if image_details:
+                    listing.update(image_details)
                 if detail_url:
                     listing["_detailUrl"] = detail_url
                 found.append(listing)
@@ -519,6 +650,7 @@ def discover_source(source, robots_cache):
         "noticeParseDiagnostics": [],
         "noticeReadFailures": 0,
         "detailFetchFailures": 0,
+        "unverifiedListingsRejected": 0,
         "listingsFound": 0,
     }
     parser_robots = robots_for(source, robots_cache)
@@ -551,11 +683,17 @@ def discover_source(source, robots_cache):
             for table in parser.tables:
                 if table and len(status["tableHeaders"]) < 3:
                     status["tableHeaders"].append([cell_text(cell)[:60] for cell in table[0][:12]])
-            table_listings = parse_table_rows(parser, source)
+            table_listings = parse_table_rows(parser, source, final_url)
+            processed_notice_urls = set()
             for listing in table_listings:
                 detail_url = listing.pop("_detailUrl", "")
                 if not detail_url:
-                    listings.append(listing)
+                    processed_notice_urls.add(listing.get("noticeUrl", ""))
+                    verified_listing = verify_listing_notice(listing, source, robots_cache, status)
+                    if verified_listing:
+                        listings.append(verified_listing)
+                    else:
+                        status["unverifiedListingsRejected"] += 1
                     continue
                 try:
                     if not parser_robots.can_fetch(USER_AGENT, detail_url):
@@ -568,28 +706,19 @@ def discover_source(source, robots_cache):
                     detail_parser.feed(detail_content.decode("utf-8", errors="replace"))
                     notice_url = notice_link_from_page(detail_parser, detail_final_url, source)
                     if not notice_url:
+                        status["unverifiedListingsRejected"] += 1
                         continue
                     listing["noticeUrl"] = notice_url
-                    listing["noticeSourceType"] = notice_source_type(notice_url)
-                    status["noticeFilesChecked"] += 1
-                    if (
-                        status["noticeFilesChecked"] < MAX_NOTICES_PER_SOURCE
-                        and is_source_url(notice_url, source)
-                        and notice_url.lower().split("?", 1)[0].endswith(".pdf")
-                        and parser_robots.can_fetch(USER_AGENT, notice_url)
-                    ):
-                        try:
-                            time.sleep(0.35)
-                            notice_final_url, _, notice_content = fetch_url(notice_url)
-                            if is_source_url(notice_final_url, source):
-                                notice_text = extract_pdf_text(notice_content)
-                                if notice_text:
-                                    status["noticePdfsWithText"] += 1
-                                    listing = enrich_listing_from_notice(notice_text, listing)
-                        except (urllib.error.URLError, OSError, ValueError) as error:
-                            status["noticeReadFailures"] += 1
-                            print(f"Notice PDF read failed for {listing['id']}: {error}")
-                    listings.append(listing)
+                    listing["noticeSourceType"] = "official"
+                    processed_notice_urls.add(notice_url)
+                    if status["noticeFilesChecked"] >= MAX_NOTICES_PER_SOURCE:
+                        status["unverifiedListingsRejected"] += 1
+                        continue
+                    verified_listing = verify_listing_notice(listing, source, robots_cache, status)
+                    if verified_listing:
+                        listings.append(verified_listing)
+                    else:
+                        status["unverifiedListingsRejected"] += 1
                 except (urllib.error.URLError, OSError, ValueError):
                     status["detailFetchFailures"] += 1
                     continue
@@ -597,10 +726,13 @@ def discover_source(source, robots_cache):
             for link in parser.links:
                 notice_url = urllib.parse.urljoin(final_url, link["href"])
                 link_label = " ".join(link["text"]).lower()
+                if notice_url in processed_notice_urls:
+                    continue
                 if not is_source_url(notice_url, source) and not is_allowed_notice_url(notice_url):
                     continue
                 if (
                     len(visited) + len(pages) < MAX_PAGES_PER_SOURCE
+                    and is_source_url(notice_url, source)
                     and any(word in (notice_url + " " + link_label).lower() for word in AUCTION_WORDS)
                     and not notice_url.lower().split("?", 1)[0].endswith(".pdf")
                     and notice_url not in visited
@@ -610,19 +742,24 @@ def discover_source(source, robots_cache):
                     pages.append(notice_url)
                 is_pdf = notice_url.lower().split("?", 1)[0].endswith(".pdf")
                 looks_like_notice = is_pdf or ("notice" in link_label and any(word in link_label for word in ("sale", "auction", "e-auction")))
-                if not looks_like_notice or notice_count >= MAX_NOTICES_PER_SOURCE:
+                if (
+                    not looks_like_notice
+                    or status["noticeFilesChecked"] >= MAX_NOTICES_PER_SOURCE
+                    or notice_count >= MAX_NOTICES_PER_SOURCE
+                    or not is_allowed_notice_url(notice_url)
+                    or not is_allowed_notice_url(source["url"])
+                ):
                     continue
-                if not is_source_url(notice_url, source):
-                    continue
-                if not parser_robots.can_fetch(USER_AGENT, notice_url):
+                notice_robots = robots_for_url(notice_url, robots_cache)
+                if not notice_robots.can_fetch(USER_AGENT, notice_url):
                     continue
                 try:
                     time.sleep(0.35)
-                    notice_final_url, notice_type, notice_content = fetch_url(notice_url)
-                    if not is_source_url(notice_final_url, source):
+                    notice_final_url, notice_content_type, notice_content = fetch_url(notice_url)
+                    if not is_allowed_notice_url(notice_final_url):
                         continue
                     status["noticeFilesChecked"] += 1
-                    notice_text = extract_pdf_text(notice_content)
+                    notice_text = extract_notice_text(notice_content, notice_content_type)
                     if notice_text:
                         status["noticePdfsWithText"] += 1
                         if len(status["noticeParseDiagnostics"]) < 4:
@@ -657,6 +794,9 @@ def existing_live_listings(current, today):
         item for item in current.get("auctions", [])
         if not item.get("isDemo")
         and not item.get("id", "").startswith("DEMO-")
+        and item.get("noticeSourceType") == "official"
+        and item.get("verificationLevel") in ("official-bank-listing", "official-notice-text")
+        and is_allowed_notice_url(item.get("noticeUrl", ""))
         and item.get("auctionDateIso", "9999-12-31") >= today.isoformat()
     ]
 
@@ -700,17 +840,18 @@ def run_collection():
             "verify each original notice and auction status directly with the issuing bank."
         )
     else:
-        auctions = [item for item in current.get("auctions", []) if item.get("id", "").startswith("DEMO-")]
-        is_demo = True
-        updated_at = current.get("updatedAt", checked_at)
+        auctions = []
+        is_demo = False
+        updated_at = checked_at
         note = (
-            "DEMO ONLY: No live notice could be parsed from the checked sources. "
-            "Displayed sample properties are fictional and cannot be used to bid."
+            "No upcoming listing could be verified against an official bank or auction-portal notice. "
+            "No unverified or fictional properties are published."
         )
 
     output = {
         "updatedAt": updated_at,
         "checkedAt": checked_at,
+        "collectionComplete": True,
         "isDemo": is_demo,
         "note": note,
         "sources": source_status,

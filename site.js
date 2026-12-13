@@ -29,17 +29,23 @@ function escapeHtml(value) {
 }
 
 function propertyImage(item) {
-  const imageOptions = [
-    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
-    "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80",
-    "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=900&q=80",
-    "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=80"
-  ];
-  const seed = String(item.id || item.assetType || item.property || "property")
-    .split("")
-    .reduce((total, char) => total + char.charCodeAt(0), 0);
-  const image = item.imageUrl || imageOptions[seed % imageOptions.length];
+  let image = item.imageUrl || "";
+  try {
+    if (!image || new URL(image).protocol !== "https:") image = "assets/property-placeholder.svg";
+  } catch {
+    image = "assets/property-placeholder.svg";
+  }
   return escapeHtml(image);
+}
+
+function addImageFallback(image) {
+  image.addEventListener("error", () => {
+    if (image.getAttribute("src") === "assets/property-placeholder.svg") return;
+    image.src = "assets/property-placeholder.svg";
+    image.closest(".property-card-image, .detail-image-wrap")
+      ?.querySelector(".property-image-note")
+      ?.replaceChildren(document.createTextNode("Official image unavailable"));
+  }, { once: true });
 }
 
 function signIn() {
@@ -103,13 +109,15 @@ function renderProperties(properties) {
   grid.innerHTML = properties.map((item) => `
     <article class="property-card">
       <div class="property-card-image">
-        <img src="${propertyImage(item)}" alt="${escapeHtml(item.property || item.assetType || "Auction property")}" loading="lazy" />
+        <img src="${propertyImage(item)}" alt="${escapeHtml(item.imageUrl ? item.imageAlt || "Image from official listing" : "No official property photo available")}" loading="lazy" />
         <span class="property-type">${escapeHtml(item.assetType || "Property auction")}</span>
+        ${item.imageUrl ? '<span class="property-image-note">Official listing image</span>' : '<span class="property-image-note">No official photo available</span>'}
       </div>
       <div class="property-card-body">
         <div class="property-meta"><span>${escapeHtml(item.bank || "Auction authority")}</span><span>${escapeHtml(item.auctionDate || "Date in notice")}</span></div>
         <h3>${escapeHtml(item.property || "Auction property")}</h3>
         <p class="property-card-location">${escapeHtml([item.location, item.state].filter(Boolean).join(", "))}</p>
+        <p class="source-verification">${item.verificationLevel === "official-notice-text" ? "✓ Details parsed from official sale notice" : "✓ Official bank/portal listing"}</p>
         <div class="property-card-bottom">
           <div><span class="reserve-label">Reserve price</span><strong class="reserve-value">${escapeHtml(item.reservePrice || "See sale notice")}</strong></div>
           <button class="details-button" type="button" data-property-id="${escapeHtml(item.id)}">View details ↗</button>
@@ -120,6 +128,7 @@ function renderProperties(properties) {
   grid.querySelectorAll("[data-property-id]").forEach((button) => {
     button.addEventListener("click", () => openProperty(button.dataset.propertyId));
   });
+  grid.querySelectorAll(".property-card-image img").forEach(addImageFallback);
 }
 
 async function openProperty(id) {
@@ -159,7 +168,10 @@ function renderPropertyDetails(item, usage) {
   ].filter(([, value]) => value);
   const noticeUrl = safeNoticeUrl(item.noticeUrl);
   detailContent.innerHTML = `
-    <img class="detail-content-image" src="${propertyImage(item)}" alt="${escapeHtml(item.property || "Auction property")}" />
+    <div class="detail-image-wrap">
+      <img class="detail-content-image" src="${propertyImage(item)}" alt="${escapeHtml(item.imageUrl ? item.imageAlt || "Image from official listing" : "No official property photo available")}" />
+      <span class="property-image-note">${item.imageUrl ? "Official listing image" : "No official photo available"}</span>
+    </div>
     <div class="detail-content-body">
       <p class="eyebrow">${escapeHtml(item.assetType || "PROPERTY AUCTION")} · ${escapeHtml(item.bank || "")}</p>
       <h2 id="detailTitle">${escapeHtml(item.property || "Auction property")}</h2>
@@ -171,9 +183,10 @@ function renderPropertyDetails(item, usage) {
         <button class="button button-green" id="downloadProperty" type="button">Download details ↓</button>
         ${noticeUrl ? `<a class="button button-dark" href="${escapeHtml(noticeUrl)}" target="_blank" rel="noopener noreferrer">Open sale notice ↗</a>` : ""}
       </div>
-      <p class="source-note">Access this property once; you can revisit and download it again during your current billing period. Remaining property unlocks: ${usage?.remaining ?? "unlimited"}. Check the issuing bank's original notice and confirm the current status before taking action.</p>
+      <p class="source-note">${item.verificationLevel === "official-notice-text" ? "Details parsed from the original official sale notice." : "Listing details are from an official bank or auction portal page."} Access this property once; you can revisit and download it again during your current billing period. Remaining property unlocks: ${usage?.remaining ?? "unlimited"}. Confirm the current auction status with the issuing institution before taking action.</p>
     </div>
   `;
+  addImageFallback(detailContent.querySelector(".detail-content-image"));
   document.querySelector("#downloadProperty").addEventListener("click", () => downloadSpreadsheet([item]));
 }
 
@@ -189,7 +202,9 @@ function downloadSpreadsheet(properties) {
     ["Location", "location"], ["State", "state"], ["Bank / authority", "bank"],
     ["Reserve price", "reservePrice"], ["Auction date", "auctionDate"],
     ["Inspection date", "inspectionDate"], ["EMD", "emd"],
-    ["Possession", "possessionType"], ["Source", "sourceName"], ["Sale notice URL", "noticeUrl"]
+    ["Possession", "possessionType"], ["Verification", "verificationLevel"],
+    ["Source", "sourceName"], ["Sale notice URL", "noticeUrl"],
+    ["Official image URL", "imageUrl"], ["Image source page", "imageSourceUrl"]
   ];
   const rows = properties.map((item) => `<Row>${columns.map(([, key]) =>
     `<Cell><Data ss:Type="String">${xmlEscape(item[key])}</Data></Cell>`

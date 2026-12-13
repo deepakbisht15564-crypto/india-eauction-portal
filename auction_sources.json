@@ -2,41 +2,49 @@
   "sources": [
     {
       "name": "BAANKNET",
+      "sourceType": "official",
       "url": "https://www.baanknet.com/",
       "listingPages": ["https://www.baanknet.com/Home/AuctionData"],
       "bank": "Participating bank (see official notice)"
     },
     {
       "name": "IBAPI",
+      "sourceType": "official",
       "url": "https://ibapi.in/",
       "bank": "Participating bank (see official notice)"
     },
     {
       "name": "State Bank of India",
+      "sourceType": "official",
       "url": "https://sbi.bank.in/",
       "listingPages": ["https://sbi.bank.in/web/sbi-in-the-news/auction-notices/bank-e-auctions"],
       "bank": "State Bank of India (SBI)"
     },
     {
       "name": "Punjab National Bank",
+      "sourceType": "official",
       "url": "https://pnb.bank.in/",
       "listingPages": ["https://pnb.bank.in/EAuction.aspx"],
       "bank": "Punjab National Bank (PNB)"
     },
     {
       "name": "Bank of Baroda",
+      "sourceType": "official",
       "url": "https://bankofbaroda.bank.in/",
       "listingPages": ["https://bankofbaroda.bank.in/e-auction"],
       "bank": "Bank of Baroda (BOB)"
     },
     {
       "name": "HDFC Bank",
+      "sourceType": "official",
       "url": "https://www.hdfcbank.com/",
       "listingPages": ["https://www.hdfcbank.com/personal/resources/auction-notices"],
       "bank": "HDFC Bank"
     },
     {
       "name": "BankAuctions.in public aggregator",
+      "sourceType": "aggregator",
+      "requiresOfficialNotice": true,
       "url": "https://bankauctions.in/",
       "bank": "See original notice"
     }

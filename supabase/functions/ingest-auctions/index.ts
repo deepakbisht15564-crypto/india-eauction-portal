@@ -23,8 +23,11 @@ Deno.serve(async (request) => {
     if (!url || !serviceRoleKey) throw new Error("Supabase function environment is incomplete");
     const body = await request.json();
     const auctions = Array.isArray(body.auctions) ? body.auctions : [];
-    if (body.isDemo || auctions.length === 0) {
-      return jsonResponse({ message: "Demo or empty datasets are not accepted." }, 400);
+    if (body.isDemo) {
+      return jsonResponse({ message: "Demo datasets are not accepted." }, 400);
+    }
+    if (auctions.length === 0 && body.collectionComplete !== true) {
+      return jsonResponse({ message: "An empty dataset requires a completed collection result." }, 400);
     }
     const admin = createClient(url, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },

@@ -261,10 +261,22 @@ h1, h2, h3, p { overflow-wrap: break-word; }
   font-size: 9px;
   font-weight: 700;
 }
+.property-image-note {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  color: #43564a;
+  background: rgba(255,255,255,.94);
+  font-size: 8px;
+  font-weight: 700;
+}
 .property-card-body { padding: 17px; }
 .property-meta { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 9px; color: #7b8980; font-size: 9px; }
 .property-card h3 { margin: 0 0 6px; font: 700 15px/1.45 Manrope, sans-serif; letter-spacing: -.025em; }
 .property-card-location { margin: 0 0 15px; color: var(--muted); font-size: 11px; }
+.source-verification { margin: -7px 0 13px; color: #426d51; font-size: 9px; font-weight: 700; }
 .property-card-bottom { padding-top: 13px; display: flex; align-items: end; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); }
 .reserve-label { display: block; margin-bottom: 4px; color: #829087; font-size: 9px; }
 .reserve-value { font-size: 14px; font-weight: 800; }
@@ -321,7 +333,9 @@ h1, h2, h3, p { overflow-wrap: break-word; }
 .detail-dialog { width: min(620px, calc(100% - 30px)); max-height: min(88vh, 850px); padding: 0; overflow: auto; border: 0; border-radius: 13px; box-shadow: 0 30px 100px rgba(14,32,23,.32); }
 .detail-dialog::backdrop { background: rgba(15,29,21,.6); backdrop-filter: blur(3px); }
 .dialog-close { position: sticky; z-index: 2; float: right; top: 12px; margin: 12px 12px -52px 0; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255,255,255,.93); cursor: pointer; font-size: 24px; line-height: 1; }
-.detail-content-image { display: block; width: 100%; height: 230px; object-fit: cover; background: #e6ece7; }
+.detail-image-wrap { height: 230px; position: relative; background: #e6ece7; }
+.detail-content-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+.detail-image-wrap .property-image-note { z-index: 1; }
 .detail-content-body { padding: 25px; }
 .detail-content-body h2 { margin: 0 0 7px; font: 700 24px Manrope, sans-serif; letter-spacing: -.04em; }
 .detail-content-body > p { margin: 0 0 20px; color: var(--muted); font-size: 12px; }

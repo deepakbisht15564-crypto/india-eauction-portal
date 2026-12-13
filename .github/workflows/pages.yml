@@ -66,6 +66,8 @@ jobs:
         run: |
           mkdir -p dist
           cp index.html styles.css site.js supabase-config.js login.html login.js owner.html owner.js dist/
+          mkdir -p dist/assets
+          cp assets/property-placeholder.svg dist/assets/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:

@@ -24,7 +24,7 @@ The site does not place bids or guarantee auction data. Public listings and orig
 
 The repository does not include credentials for a Supabase project or Razorpay account. Membership, payment, search, and owner exports stay disabled until these steps are completed.
 
-1. Create a Supabase project. Apply `supabase/migrations/20261213000000_membership.sql` in the SQL editor (or with the Supabase CLI).
+1. Create a Supabase project. Apply all SQL migrations in `supabase/migrations/` in filename order (or with the Supabase CLI).
 2. Set the Supabase Auth site URL to the deployed GitHub Pages URL and configure email confirmation/SMTP for production.
 3. Create a Razorpay monthly subscription plan for exactly ₹1,500 (INR, monthly, interval 1). Copy its plan ID.
 4. Deploy the Edge Functions in `supabase/functions/`. Set these server-side Supabase secrets:
@@ -63,9 +63,11 @@ Use Razorpay test keys and a test plan before enabling live payments. A live sub
 
 ## Daily listing collection
 
-`.github/workflows/pages.yml` runs daily at 06:00 IST and on manual dispatch. The collector checks source robots rules, scans configured public sources, reads supported HTML/PDF notices, and sends non-demo results to Supabase. It does not publish the collected dataset in the Pages artifact or commit it to the repository. If the Supabase Actions secrets are missing, the workflow reports a warning and cannot persist listings.
+`.github/workflows/pages.yml` runs daily at 06:00 IST and on manual dispatch. The collector checks source robots rules, scans configured public sources, reads supported HTML/PDF notices, and sends verified results to Supabase. If no upcoming notice can be verified, it sends an explicitly marked empty result instead of inventing sample listings; Supabase then deactivates stale records. It does not publish the collected dataset in the Pages artifact or commit it to the repository. If the Supabase Actions secrets are missing, the workflow reports a warning and cannot persist listings.
 
-Coverage is partial: some bank portals block automated access, require JavaScript, or publish scanned notices. Automatically extracted information may be incomplete. Aggregator listings must be verified against the issuing bank's original notice.
+Authenticity rules are strict: sale notices must resolve to an allowlisted bank or official auction-portal domain. Aggregators are discovery-only; their own PDFs/images are rejected. An aggregator-discovered record is admitted only after the issuing bank is identified in a readable official notice and the listing details are rebuilt from that notice. Photos are shown only when found within a row on an official bank/portal page; otherwise the UI explicitly says that no official property photo was provided and does not substitute stock imagery.
+
+Coverage is partial: some bank portals block automated access, require JavaScript, or publish scanned notices. Those listings are excluded when the official notice cannot be verified from readable text. This intentionally prefers fewer verified listings over unverified coverage. Automatically extracted information may still be incomplete; users must check every official notice and confirm the auction is active.
 
 The repository previously contained public sample/live listing JSON in its Git history. Removing that file from the current branch does not erase existing public Git history or make original public notices private. The subscription controls access through BidEstate's current API; it cannot prevent people from accessing auction notices on their original public sources.
 
