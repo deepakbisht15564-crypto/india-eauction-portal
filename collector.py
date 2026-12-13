@@ -134,6 +134,18 @@ DATE_RE = re.compile(
     r"(?:\s+\d{1,2}:\d{2}\s*(?:AM|PM)?)?",
     re.IGNORECASE,
 )
+AUCTION_DATE_LABELS = (
+    "date and time of e-auction", "date & time of e-auction",
+    "date and time of auction", "date & time of auction",
+    "date of e-auction", "auction date", "date of auction",
+    "e-auction date", "scheduled auction date",
+)
+PROPERTY_LABELS = (
+    "description of immovable property", "description of the immovable property",
+    "description of property", "description of the property",
+    "description of mortgaged property", "description of secured property",
+    "property description", "property details", "details of secured asset",
+)
 
 
 def labeled_value(text, labels):
@@ -171,19 +183,13 @@ def infer_state(text):
 
 
 def parse_notice_text(text, source, notice_url):
-    date_line = labeled_value(
-        text,
-        ("date and time of e-auction", "date of e-auction", "auction date", "date of auction", "e-auction date"),
-    )
+    date_line = labeled_value(text, AUCTION_DATE_LABELS)
     date_match = DATE_RE.search(date_line)
     auction_date = parse_date(date_match.group(0)) if date_match else None
     if not auction_date or auction_date.date() < datetime.now(timezone.utc).date():
         return None
 
-    property_description = labeled_value(
-        text,
-        ("description of immovable property", "description of property", "property description", "property details"),
-    )
+    property_description = labeled_value(text, PROPERTY_LABELS)
     if not property_description:
         return None
 
@@ -213,6 +219,22 @@ def parse_notice_text(text, source, notice_url):
         "sourceName": source["name"],
         "lastVerifiedAt": datetime.now(timezone.utc).isoformat(),
         "isDemo": False,
+    }
+
+
+def notice_diagnostics(text):
+    auction_label = re.compile(r"(?:date|schedule).{0,35}auction|auction.{0,35}date", re.IGNORECASE)
+    property_label = re.compile(r"(?:description|details).{0,35}(?:property|asset)|(?:property|asset).{0,35}description", re.IGNORECASE)
+    date_line = labeled_value(text, AUCTION_DATE_LABELS)
+    date_match = DATE_RE.search(date_line)
+    property_description = labeled_value(text, PROPERTY_LABELS)
+    return {
+        "hasAuctionDateLabel": bool(auction_label.search(text)),
+        "auctionDateParsed": bool(date_match and parse_date(date_match.group(0))),
+        "hasPropertyLabel": bool(property_label.search(text)),
+        "propertyValueFound": bool(property_description),
+        "hasReserveLabel": bool(re.search(r"reserve price|reserve amount|upset price", text, re.IGNORECASE)),
+        "dateExamples": DATE_RE.findall(text)[:4],
     }
 
 
@@ -379,6 +401,7 @@ def discover_source(source, robots_cache):
         "tableHeaders": [],
         "noticeFilesChecked": 0,
         "noticePdfsWithText": 0,
+        "noticeParseDiagnostics": [],
         "listingsFound": 0,
     }
     parser_robots = robots_for(source, robots_cache)
@@ -442,6 +465,8 @@ def discover_source(source, robots_cache):
                     notice_text = extract_pdf_text(notice_content)
                     if notice_text:
                         status["noticePdfsWithText"] += 1
+                        if len(status["noticeParseDiagnostics"]) < 4:
+                            status["noticeParseDiagnostics"].append(notice_diagnostics(notice_text))
                         listing = parse_notice_text(notice_text, source, notice_final_url)
                         if listing:
                             listings.append(listing)
