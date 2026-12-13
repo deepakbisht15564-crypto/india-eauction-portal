@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hammer — Curated Auctions</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2250%22 fill=%22%23171916%22/><text x=%2250%22 y=%2268%22 text-anchor=%22middle%22 font-size=%2260%22 fill=%22white%22 font-family=%22serif%22>H</text></svg>" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Hammer home">
+        <span class="brand-mark">H</span>
+        <span>HAMMER</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="active" href="#">Auctions</a>
+        <a href="#discover">Discover</a>
+        <a href="#india-auctions">India Auctions</a>
+        <a href="#categories">Categories</a>
+        <a href="#how">How it works</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button" aria-label="Search" id="searchButton">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        </button>
+        <button class="icon-button notification" aria-label="Notifications">
+          <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg>
+        </button>
+        <button class="avatar" aria-label="Account">AM</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">LIVE AUCTIONS · LOTS FROM $50</p>
+          <h1>Discover objects<br />worth <em>remembering.</em></h1>
+          <p class="hero-text">Bid on rare finds, iconic design and collectible pieces, handpicked by experts.</p>
+          <div class="hero-actions">
+            <a class="primary-button" href="#discover">Explore auctions <span>→</span></a>
+            <button class="text-button" id="sellButton">Sell with us <span>↗</span></button>
+          </div>
+        </div>
+
+        <article class="featured-card">
+          <img src="assets/featured.svg" alt="Sculptural green lounge chair" />
+          <div class="featured-overlay">
+            <div class="live-label"><span></span> Live auction</div>
+            <button class="watch-button" aria-label="Add to watchlist" data-watch>
+              <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+            </button>
+            <div class="featured-details">
+              <p class="lot-label">LOT 028 · DESIGN</p>
+              <h2>Sculptural Lounge Chair</h2>
+              <div class="bid-row">
+                <div><span>Current bid</span><strong data-bid>$4,800</strong></div>
+                <div class="countdown" data-time="23:42:18">
+                  <span>Ends in</span><strong>23h 42m</strong>
+                </div>
+              </div>
+              <button class="place-bid" data-place-bid>Place bid</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="category-strip" id="categories" aria-label="Categories">
+        <button class="category active" data-category="All">All lots <span>128</span></button>
+        <button class="category" data-category="Design">Design <span>42</span></button>
+        <button class="category" data-category="Art">Art <span>31</span></button>
+        <button class="category" data-category="Jewelry">Jewelry <span>24</span></button>
+        <button class="category" data-category="Fashion">Fashion <span>18</span></button>
+        <button class="category" data-category="Watches">Watches <span>13</span></button>
+      </section>
+
+      <section class="lots-section" id="discover">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CURATED FOR YOU</p>
+            <h2>Trending lots</h2>
+          </div>
+          <div class="carousel-controls">
+            <button id="prevLots" aria-label="Previous lots">←</button>
+            <button id="nextLots" aria-label="Next lots">→</button>
+          </div>
+        </div>
+
+        <div class="lots-grid" id="lotsGrid">
+          <article class="lot-card" data-category="Art">
+            <div class="lot-image">
+              <img src="assets/art.svg" alt="Abstract framed artwork" />
+              <span class="status">Ending soon</span>
+              <button class="watch-button" aria-label="Watch lot" data-watch>
+                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+            </div>
+            <div class="lot-info">
+              <p>Lot 112 · Art</p>
+              <h3>Abstract Composition, 1968</h3>
+              <div class="lot-bid"><div><span>Current bid</span><strong>$2,650</strong></div><div><span>Ends in</span><strong>2h 18m</strong></div></div>
+            </div>
+          </article>
+
+          <article class="lot-card" data-category="Watches">
+            <div class="lot-image">
+              <img src="assets/watch.svg" alt="Classic wristwatch" />
+              <span class="status live">Live</span>
+              <button class="watch-button" aria-label="Watch lot" data-watch>
+                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+            </div>
+            <div class="lot-info">
+              <p>Lot 036 · Watches</p>
+              <h3>Automatic Heritage Watch</h3>
+              <div class="lot-bid"><div><span>Current bid</span><strong>$8,200</strong></div><div><span>Ends in</span><strong>04h 50m</strong></div></div>
+            </div>
+          </article>
+
+          <article class="lot-card" data-category="Jewelry">
+            <div class="lot-image">
+              <img src="assets/jewelry.svg" alt="Gold pendant necklace" />
+              <button class="watch-button" aria-label="Watch lot" data-watch>
+                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+            </div>
+            <div class="lot-info">
+              <p>Lot 064 · Jewelry</p>
+              <h3>18k Gold Sculptural Pendant</h3>
+              <div class="lot-bid"><div><span>Current bid</span><strong>$1,180</strong></div><div><span>Ends in</span><strong>11h 06m</strong></div></div>
+            </div>
+          </article>
+
+          <article class="lot-card" data-category="Design">
+            <div class="lot-image">
+              <img src="assets/design.svg" alt="Modern designer chair" />
+              <button class="watch-button" aria-label="Watch lot" data-watch>
+                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
+              </button>
+            </div>
+            <div class="lot-info">
+              <p>Lot 091 · Design</p>
+              <h3>Italian Oak Lounge Chair</h3>
+              <div class="lot-bid"><div><span>Current bid</span><strong>$3,400</strong></div><div><span>Ends in</span><strong>1d 03h</strong></div></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="india-section" id="india-auctions">
+        <div class="india-heading">
+          <div>
+            <p class="eyebrow">INDIA · BANK & NBFC PROPERTY AUCTIONS</p>
+            <h2>Upcoming auction directory</h2>
+          </div>
+          <div class="india-actions">
+            <span id="lastUpdated">Checking official sources…</span>
+            <button class="outline-button" id="refreshAuctions">Refresh</button>
+            <button class="primary-button compact" id="downloadExcel">Download Excel <span>↓</span></button>
+          </div>
+        </div>
+
+        <div class="india-filters">
+          <input type="search" id="indiaSearch" placeholder="Search bank, state, city or property…" />
+          <select id="stateFilter" aria-label="Filter by state">
+            <option value="">All states</option>
+          </select>
+          <select id="bankFilter" aria-label="Filter by bank">
+            <option value="">All banks</option>
+          </select>
+        </div>
+
+        <div class="demo-banner">
+          <strong>DEMO DATA — NOT REAL AUCTIONS</strong>
+          <span>All 18 properties, prices, dates and sample notices below are fictional examples for preview only. Do not rely on them to bid or make a payment.</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="auction-table">
+            <thead>
+              <tr>
+                <th>Property / Location</th>
+                <th>Bank / Authority</th>
+                <th>Reserve price</th>
+                <th>Auction date</th>
+                <th>EMD</th>
+                <th>Sample notice</th>
+              </tr>
+            </thead>
+            <tbody id="indiaAuctionRows"></tbody>
+          </table>
+        </div>
+        <p class="data-note" id="dataNote"></p>
+      </section>
+    </main>
+
+    <div class="search-panel" id="searchPanel" aria-hidden="true">
+      <button class="close-search" id="closeSearch" aria-label="Close search">×</button>
+      <div class="search-inner">
+        <p>SEARCH THE CATALOGUE</p>
+        <input type="search" placeholder="Search for art, design, watches…" id="searchInput" />
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="script.js"></script>
+  </body>
+</html>

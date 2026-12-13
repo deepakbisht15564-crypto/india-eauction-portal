@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sample Sale Notice — Hammer</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      body { background: #efede5; }
+      .notice-page { width: min(850px, calc(100% - 32px)); margin: 36px auto; }
+      .notice-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+      .notice-toolbar a { color: var(--ink); font-size: 13px; font-weight: 700; }
+      .notice-paper { background: white; border: 1px solid var(--line); padding: clamp(24px, 5vw, 56px); }
+      .notice-warning { background: #fff1df; border: 2px solid #d78345; color: #70452d; padding: 14px; text-align: center; font-weight: 800; letter-spacing: .04em; }
+      .notice-paper h1 { font-family: "Manrope", sans-serif; font-size: clamp(24px, 4vw, 36px); margin: 26px 0 8px; }
+      .notice-subtitle { color: #70736a; font-size: 13px; line-height: 1.6; }
+      .notice-table { border-collapse: collapse; width: 100%; margin-top: 24px; }
+      .notice-table th, .notice-table td { border: 1px solid var(--line); padding: 12px; text-align: left; vertical-align: top; font-size: 13px; }
+      .notice-table th { width: 34%; background: #f7f5ef; font-size: 11px; }
+      .notice-terms { color: #696c63; font-size: 12px; line-height: 1.7; margin-top: 22px; }
+      .notice-footer { border-top: 1px solid var(--line); padding-top: 15px; margin-top: 28px; color: #777a70; font-size: 11px; }
+      @media print {
+        body { background: white; }
+        .notice-page { width: 100%; margin: 0; }
+        .notice-toolbar { display: none; }
+        .notice-paper { border: 0; padding: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="notice-page">
+      <div class="notice-toolbar">
+        <a href="./#india-auctions">← Back to auction directory</a>
+        <button class="outline-button" onclick="window.print()">Print / Save PDF</button>
+      </div>
+      <article class="notice-paper">
+        <div class="notice-warning">SAMPLE ONLY — NOT A REAL SALE NOTICE</div>
+        <h1>Illustrative e-Auction Sale Notice</h1>
+        <p class="notice-subtitle">This mock-up demonstrates typical public-auction notice fields only. It is not issued by, endorsed by, or connected to any bank or borrower named in the listing. It has no legal effect.</p>
+        <table class="notice-table">
+          <tbody id="noticeDetails"></tbody>
+        </table>
+        <div class="notice-terms">
+          <strong>Illustrative terms only</strong>
+          <p>All details on this page are fictional placeholders. They do not constitute an offer, invitation to bid, verified property description, title opinion or promise of possession. No payment or deposit should be made based on this sample.</p>
+          <p>For an actual auction, obtain the original notice directly from the issuing bank or authorized auction portal. Independently verify title, encumbrances, possession, inspection arrangements, reserve price, EMD, deadlines, applicable taxes and complete terms with the issuing authority and qualified professionals.</p>
+        </div>
+        <div class="notice-footer">HAMMER · DEMO NOTICE TEMPLATE · NOT FOR BIDDING OR PAYMENT</div>
+      </article>
+    </main>
+    <script>
+      const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]);
+      async function showNotice() {
+        const id = new URLSearchParams(location.search).get("id");
+        const apiResponse = location.hostname.endsWith(".github.io") ? null : await fetch("./api/auctions");
+        const response = apiResponse?.ok ? apiResponse : await fetch("./auctions.json");
+        if (!response.ok) throw new Error("Auction dataset unavailable");
+        const data = await response.json();
+        const item = (data.auctions || []).find((auction) => auction.id === id);
+        const details = document.querySelector("#noticeDetails");
+        if (!item) {
+          details.innerHTML = '<tr><td>This sample listing was not found. Return to the auction directory.</td></tr>';
+          return;
+        }
+        const fields = [
+          ["Sample reference", item.id], ["Bank / authority (illustrative)", item.bank],
+          ["Property", item.property], ["Location", `${item.location}, ${item.state}`],
+          ["Asset type", item.assetType], ["Area (approximate example)", item.area],
+          ["Reserve price (fictional)", item.reservePrice], ["EMD (fictional)", item.emd],
+          ["Example auction date", item.auctionDate], ["Example inspection date", item.inspectionDate],
+          ["Possession (illustrative)", item.possessionType], ["Borrower", item.borrower]
+        ];
+        details.innerHTML = fields.map(([label, value]) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`).join("");
+      }
+      showNotice().catch(() => {
+        document.querySelector("#noticeDetails").innerHTML = '<tr><td>Unable to load the sample listing. Please return to the directory.</td></tr>';
+      });
+    </script>
+  </body>
+</html>
