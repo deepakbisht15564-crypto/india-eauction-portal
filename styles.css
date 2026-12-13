@@ -302,6 +302,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   font-size: 11px;
   line-height: 1.5;
 }
+.demo-banner.live-data-banner { background: #e8f1e8; border-color: #b7cbb7; color: #35563b; }
 .demo-banner strong { white-space: nowrap; letter-spacing: .06em; font-size: 10px; }
 .table-wrap { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); }
 .auction-table { width: 100%; border-collapse: collapse; min-width: 860px; }

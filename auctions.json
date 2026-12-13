@@ -1,18 +1,56 @@
 {
   "updatedAt": "2026-12-13T10:55:00+00:00",
-  "checkedAt": null,
+  "checkedAt": "2026-12-13T11:38:53.303611+00:00",
   "isDemo": true,
-  "note": "DEMO ONLY: Every property, price, date, borrower and notice in this dataset is fictional. These are not real bank auctions and cannot be used to bid. No live bank auction feed is connected yet.",
+  "note": "DEMO ONLY: No live notice could be parsed from the checked sources. Displayed sample properties are fictional and cannot be used to bid.",
   "sources": [
     {
       "name": "BAANKNET",
       "url": "https://www.baanknet.com/",
-      "available": false
+      "available": false,
+      "pagesChecked": 0,
+      "listingsFound": 0,
+      "error": "<urlopen error [Errno -5] No address associated with hostname>"
     },
     {
       "name": "IBAPI",
       "url": "https://ibapi.in/",
-      "available": false
+      "available": false,
+      "pagesChecked": 0,
+      "listingsFound": 0,
+      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+    },
+    {
+      "name": "State Bank of India",
+      "url": "https://sbi.bank.in/",
+      "available": false,
+      "pagesChecked": 0,
+      "listingsFound": 0,
+      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+    },
+    {
+      "name": "Punjab National Bank",
+      "url": "https://pnb.bank.in/",
+      "available": false,
+      "pagesChecked": 0,
+      "listingsFound": 0,
+      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+    },
+    {
+      "name": "Bank of Baroda",
+      "url": "https://www.bankofbaroda.in/",
+      "available": false,
+      "pagesChecked": 0,
+      "listingsFound": 0,
+      "error": "<urlopen error [Errno -5] No address associated with hostname>"
+    },
+    {
+      "name": "HDFC Bank",
+      "url": "https://www.hdfcbank.com/",
+      "available": false,
+      "pagesChecked": 0,
+      "listingsFound": 0,
+      "error": "<urlopen error [Errno -5] No address associated with hostname>"
     }
   ],
   "auctions": [

@@ -36,7 +36,7 @@ class AuctionHandler(SimpleHTTPRequestHandler):
                     [sys.executable, str(ROOT / "collector.py")],
                     cwd=str(ROOT),
                     check=True,
-                    timeout=120,
+                    timeout=900,
                 )
                 with (ROOT / "auctions.json").open("r", encoding="utf-8") as file:
                     return self.json_response(200, json.load(file))

@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "name": "BAANKNET",
+      "url": "https://www.baanknet.com/",
+      "bank": "Participating bank (see official notice)"
+    },
+    {
+      "name": "IBAPI",
+      "url": "https://ibapi.in/",
+      "bank": "Participating bank (see official notice)"
+    },
+    {
+      "name": "State Bank of India",
+      "url": "https://sbi.bank.in/",
+      "bank": "State Bank of India (SBI)"
+    },
+    {
+      "name": "Punjab National Bank",
+      "url": "https://pnb.bank.in/",
+      "bank": "Punjab National Bank (PNB)"
+    },
+    {
+      "name": "Bank of Baroda",
+      "url": "https://www.bankofbaroda.in/",
+      "bank": "Bank of Baroda (BOB)"
+    },
+    {
+      "name": "HDFC Bank",
+      "url": "https://www.hdfcbank.com/",
+      "bank": "HDFC Bank"
+    }
+  ]
+}

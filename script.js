@@ -96,12 +96,20 @@ async function loadIndiaAuctions() {
   const note = document.querySelector("#dataNote");
   try {
     const data = await fetchAuctionData();
-    indiaAuctions = data.auctions || [];
+    indiaAuctions = (data.auctions || []).map((item) => ({ ...item, isDemo: Boolean(data.isDemo) }));
     const checkedAt = data.checkedAt ? new Date(data.checkedAt).toLocaleString("en-IN") : null;
-    lastUpdated.textContent = data.isDemo
-      ? `Demo data · ${checkedAt ? `sources checked ${checkedAt}` : "not live"}`
-      : `Updated ${data.updatedAt ? new Date(data.updatedAt).toLocaleString("en-IN") : "recently"}`;
-    note.textContent = data.note || "";
+    lastUpdated.textContent = checkedAt
+      ? `${data.isDemo ? "Demo data" : "Source check"} · ${checkedAt}`
+      : `${data.isDemo ? "Demo data" : "Updated"} · ${data.updatedAt ? new Date(data.updatedAt).toLocaleString("en-IN") : "recently"}`;
+    const sourceSummary = (data.sources || [])
+      .map((source) => `${source.name}: ${source.available ? `${source.listingsFound || 0} notices found` : "unavailable"}`)
+      .join(" · ");
+    note.textContent = [data.note, sourceSummary ? `Source checks: ${sourceSummary}.` : ""].filter(Boolean).join(" ");
+    const banner = document.querySelector(".demo-banner");
+    banner.classList.toggle("live-data-banner", !data.isDemo);
+    banner.innerHTML = data.isDemo
+      ? "<strong>DEMO DATA — NOT REAL AUCTIONS</strong><span>Sample properties below are fictional. Live listings appear only when an original official notice is found and parsed; verify every notice before acting.</span>"
+      : "<strong>AUTO-COLLECTED — VERIFY NOTICE</strong><span>Listings were parsed from public bank/portal pages. Check the original official notice and confirm the auction is still active with the issuing bank.</span>";
   } catch (error) {
     lastUpdated.textContent = "Data service offline";
     note.textContent = "Unable to refresh official listings. Open the site through its server or configure the auction collector.";
@@ -142,7 +150,7 @@ function renderIndiaAuctions() {
       <td>${escapeHtml(item.reservePrice)}</td>
       <td>${escapeHtml(item.auctionDate)}</td>
       <td>${escapeHtml(item.emd)}</td>
-      <td><a class="notice-link" href="${escapeHtml(item.noticeUrl)}">Sample notice</a></td>
+      <td><a class="notice-link" href="${escapeHtml(item.noticeUrl)}" ${item.isDemo ? "" : 'target="_blank" rel="noopener"'}>${item.isDemo ? "Sample notice" : "Official notice ↗"}</a></td>
     </tr>
   `).join("") : '<tr><td colspan="6">No matching official listings found.</td></tr>';
 }
@@ -199,7 +207,9 @@ function downloadExcel() {
       <Data ss:Type="String">${escapeXml(item.inspectionDate)}</Data>
       <Data ss:Type="String">${escapeXml(item.emd)}</Data>
       <Data ss:Type="String">${escapeXml(item.possessionType)}</Data>
-      <Data ss:Type="String">DEMO ONLY - NOT A REAL SALE NOTICE</Data>
+      <Data ss:Type="String">${escapeXml(item.isDemo ? "DEMO ONLY - NOT A REAL SALE NOTICE" : "Automatically parsed; verify official notice")}</Data>
+      <Data ss:Type="String">${escapeXml(item.sourceName || "Demo data")}</Data>
+      <Data ss:Type="String">${escapeXml(item.sourceUrl || "")}</Data>
       <Data ss:Type="String">${escapeXml(new URL(item.noticeUrl, window.location.href).href)}</Data>
     </Row>`).join("");
   const xml = `<?xml version="1.0"?>
@@ -212,7 +222,8 @@ function downloadExcel() {
         <Data ss:Type="String">Bank / Authority</Data><Data ss:Type="String">Reserve Price</Data>
         <Data ss:Type="String">Auction Date</Data><Data ss:Type="String">Inspection Date</Data>
         <Data ss:Type="String">EMD</Data><Data ss:Type="String">Possession</Data>
-        <Data ss:Type="String">Notice status</Data><Data ss:Type="String">Sample notice URL</Data>
+        <Data ss:Type="String">Notice status</Data><Data ss:Type="String">Source</Data>
+        <Data ss:Type="String">Source page</Data><Data ss:Type="String">Original notice URL</Data>
       </Row>${rows}
     </Table></Worksheet>
   </Workbook>`;

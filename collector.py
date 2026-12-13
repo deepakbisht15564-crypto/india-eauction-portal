@@ -1,54 +1,521 @@
+import hashlib
 import json
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.robotparser
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.request import Request, urlopen
-from urllib.error import URLError
+
+try:
+    from pypdf import PdfReader
+except ImportError:
+    PdfReader = None
 
 ROOT = Path(__file__).resolve().parent
 DATA_FILE = ROOT / "auctions.json"
+SOURCES_FILE = ROOT / "auction_sources.json"
+USER_AGENT = "IndiaAuctionNoticeIndexer/1.0 (public notice links; low-frequency daily fetch)"
+MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+FETCH_TIMEOUT_SECONDS = 10
+MAX_PAGES_PER_SOURCE = 5
+MAX_NOTICES_PER_SOURCE = 4
+AUCTION_WORDS = ("auction", "e-auction", "eauction", "sale-notice", "sale_notice")
+STATE_NAMES = (
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+    "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
+    "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
+    "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+    "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+    "Delhi", "Jammu and Kashmir", "Ladakh",
+)
 
-OFFICIAL_SOURCES = [
-    {
-        "name": "BAANKNET",
-        "url": "https://www.baanknet.com/",
-    },
-    {
-        "name": "IBAPI",
-        "url": "https://ibapi.in/",
-    },
-]
+
+class ListingPageParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows = []
+        self.tables = []
+        self.links = []
+        self.page_text = []
+        self.row = None
+        self.table = None
+        self.cell = None
+        self.anchor = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "table":
+            self.table = []
+        elif tag == "tr":
+            self.row = []
+        elif tag in ("td", "th") and self.row is not None:
+            self.cell = {"text": [], "links": []}
+            self.row.append(self.cell)
+        elif tag == "a" and attrs.get("href"):
+            href = urllib.parse.urljoin(self.get_starttag_text() or "", attrs["href"])
+            self.anchor = {"href": attrs["href"], "text": []}
+            if self.cell is not None:
+                self.cell["links"].append(self.anchor)
+            self.links.append(self.anchor)
+        elif tag == "br" and self.cell is not None:
+            self.cell["text"].append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "a":
+            self.anchor = None
+        elif tag in ("td", "th"):
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            if self.row:
+                self.rows.append(self.row)
+                if self.table is not None:
+                    self.table.append(self.row)
+            self.row = None
+        elif tag == "table" and self.table is not None:
+            if self.table:
+                self.tables.append(self.table)
+            self.table = None
+
+    def handle_data(self, data):
+        text = " ".join(data.split())
+        if text:
+            self.page_text.append(text)
+            if self.cell is not None:
+                self.cell["text"].append(text)
+            if self.anchor is not None:
+                self.anchor["text"].append(text)
 
 
-def source_is_available(url):
-    request = Request(url, headers={"User-Agent": "Hammer-Auction-Aggregator/1.0"})
+def cell_text(cell):
+    return " ".join(cell["text"]).strip()
+
+
+def normalized(value):
+    return re.sub(r"[^a-z0-9]", "", value.lower())
+
+
+def column_index(headers, terms):
+    for index, value in enumerate(headers):
+        key = normalized(value)
+        if any(term in key for term in terms):
+            return index
+    return None
+
+
+def parse_date(value):
+    value = " ".join(value.replace(",", " ").split())
+    patterns = (
+        "%d/%m/%Y %I:%M %p", "%d-%m-%Y %I:%M %p", "%d.%m.%Y %I:%M %p",
+        "%d/%m/%Y %H:%M", "%d-%m-%Y %H:%M", "%d.%m.%Y %H:%M",
+        "%Y/%m/%d %H:%M", "%Y-%m-%d %H:%M",
+        "%d %b %Y %I:%M %p", "%d %B %Y %I:%M %p",
+        "%d %b %Y %H:%M", "%d %B %Y %H:%M",
+        "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y",
+        "%d %b %Y", "%d %B %Y", "%Y-%m-%d", "%Y/%m/%d",
+    )
+    for pattern in patterns:
+        try:
+            parsed = datetime.strptime(value, pattern)
+            return parsed.replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    return None
+
+
+DATE_RE = re.compile(
+    r"\b(?:\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|"
+    r"Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|"
+    r"Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}|\d{4}-\d{2}-\d{2})"
+    r"(?:\s+\d{1,2}:\d{2}\s*(?:AM|PM)?)?",
+    re.IGNORECASE,
+)
+
+
+def labeled_value(text, labels):
+    lines = [line.strip(" :-\t") for line in text.splitlines() if line.strip()]
+    for index, line in enumerate(lines):
+        for label in labels:
+            match = re.search(rf"\b{label}\b\s*(?:[:\-]\s*)?(.*)", line, re.IGNORECASE)
+            if match:
+                value = match.group(1).strip(" :-\t")
+                if value:
+                    return value
+                if index + 1 < len(lines):
+                    return lines[index + 1]
+    return ""
+
+
+def money_value(text, labels):
+    for line in text.splitlines():
+        if any(re.search(rf"\b{label}\b", line, re.IGNORECASE) for label in labels):
+            match = re.search(
+                r"(?:₹|INR|Rs\.?|Rupees?)?\s*([\d,]+(?:\.\d{1,2})?)\s*(crore|cr|lakh|lac)?",
+                line,
+                re.IGNORECASE,
+            )
+            if match:
+                amount = match.group(1).strip()
+                unit = match.group(2)
+                return f"{amount} {unit}" if unit else amount
+    return ""
+
+
+def infer_state(text):
+    lowered = text.lower()
+    return next((state for state in STATE_NAMES if state.lower() in lowered), "Not specified")
+
+
+def parse_notice_text(text, source, notice_url):
+    date_line = labeled_value(
+        text,
+        ("date and time of e-auction", "date of e-auction", "auction date", "date of auction", "e-auction date"),
+    )
+    date_match = DATE_RE.search(date_line)
+    auction_date = parse_date(date_match.group(0)) if date_match else None
+    if not auction_date or auction_date.date() < datetime.now(timezone.utc).date():
+        return None
+
+    property_description = labeled_value(
+        text,
+        ("description of immovable property", "description of property", "property description", "property details"),
+    )
+    if not property_description:
+        return None
+
+    reserve = money_value(text, ("reserve price", "reserve amount", "upset price"))
+    emd = money_value(text, ("earnest money deposit", "emd amount", "emd"))
+    location = labeled_value(text, ("property address", "situated at", "location", "address"))
+    area = labeled_value(text, ("area", "built up area", "plot area", "land area"))
+    possession = labeled_value(text, ("possession status", "nature of possession", "possession"))
+    digest = hashlib.sha256(f"{notice_url}|{auction_date.isoformat()}".encode()).hexdigest()[:12].upper()
+    bank = source["bank"]
+    return {
+        "id": f"LIVE-{digest}",
+        "property": property_description[:180],
+        "location": location[:160] or "See official notice",
+        "state": infer_state(f"{location} {property_description} {text[:5000]}"),
+        "bank": bank,
+        "assetType": "Property",
+        "area": area[:80] or "See official notice",
+        "reservePrice": f"₹{reserve}" if reserve else "See official notice",
+        "emd": f"₹{emd}" if emd else "See official notice",
+        "auctionDate": auction_date.strftime("%d %b %Y, %I:%M %p"),
+        "auctionDateIso": auction_date.date().isoformat(),
+        "inspectionDate": "See official notice",
+        "possessionType": possession[:80] or "See official notice",
+        "noticeUrl": notice_url,
+        "sourceUrl": source["url"],
+        "sourceName": source["name"],
+        "lastVerifiedAt": datetime.now(timezone.utc).isoformat(),
+        "isDemo": False,
+    }
+
+
+def extract_pdf_text(content):
+    if PdfReader is None or not content.startswith(b"%PDF"):
+        return ""
     try:
-        with urlopen(request, timeout=20) as response:
-            return response.status in range(200, 400)
-    except (URLError, TimeoutError, OSError):
-        return False
+        from io import BytesIO
+        reader = PdfReader(BytesIO(content), strict=False)
+        return "\n".join(page.extract_text() or "" for page in reader.pages[:20])
+    except Exception as error:
+        print(f"PDF text extraction failed: {error}")
+        return ""
 
 
-def main():
-    source_status = [
-        {"name": source["name"], "url": source["url"], "available": source_is_available(source["url"])}
-        for source in OFFICIAL_SOURCES
-    ]
+def source_host(source):
+    return (urllib.parse.urlparse(source["url"]).hostname or "").lower()
+
+
+def is_source_url(url, source):
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    root_host = source_host(source)
+    apex = root_host[4:] if root_host.startswith("www.") else root_host
+    return parsed.scheme == "https" and (
+        host in (root_host, apex)
+        or host.endswith("." + root_host)
+        or host.endswith("." + apex)
+    )
+
+
+def fetch_url(url):
+    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/pdf,application/xml,*/*"})
+    with urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
+        final_url = response.geturl()
+        content = response.read(MAX_RESPONSE_BYTES + 1)
+        if len(content) > MAX_RESPONSE_BYTES:
+            raise ValueError("Response exceeded size limit")
+        return final_url, response.headers.get("Content-Type", ""), content
+
+
+def robots_for(source, cache):
+    root = urllib.parse.urlparse(source["url"])
+    origin = f"{root.scheme}://{root.netloc}"
+    if origin in cache:
+        return cache[origin]
+    parser = urllib.robotparser.RobotFileParser()
+    parser.set_url(f"{origin}/robots.txt")
     try:
-        current = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+        _, _, content = fetch_url(parser.url)
+        parser.parse(content.decode("utf-8", errors="replace").splitlines())
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            parser.parse([])
+        else:
+            raise
+    cache[origin] = parser
+    return parser
+
+
+def sitemap_pages(source, robots):
+    urls = []
+    sitemap_urls = robots.site_maps() or [urllib.parse.urljoin(source["url"], "/sitemap.xml")]
+    for sitemap_url in sitemap_urls[:4]:
+        if not is_source_url(sitemap_url, source) or not robots.can_fetch(USER_AGENT, sitemap_url):
+            continue
+        try:
+            _, _, content = fetch_url(sitemap_url)
+            root = ET.fromstring(content)
+        except (urllib.error.URLError, OSError, ET.ParseError, ValueError):
+            continue
+        for node in root.iter():
+            if node.tag.rsplit("}", 1)[-1] == "loc" and node.text:
+                candidate = node.text.strip()
+                if (
+                    is_source_url(candidate, source)
+                    and any(word in candidate.lower() for word in AUCTION_WORDS)
+                    and robots.can_fetch(USER_AGENT, candidate)
+                ):
+                    urls.append(candidate)
+                    if len(urls) >= MAX_PAGES_PER_SOURCE - 1:
+                        return urls
+    return urls
+
+
+def notice_link_for(row, source):
+    for cell in row:
+        for link in cell["links"]:
+            url = urllib.parse.urljoin(source["url"], link["href"])
+            label = " ".join(link["text"]).lower()
+            if is_source_url(url, source) and (
+                url.lower().split("?", 1)[0].endswith(".pdf")
+                or "notice" in label
+                or "notice" in url.lower()
+            ):
+                return url
+    return ""
+
+
+def parse_table_rows(parser, source):
+    found = []
+    property_terms = ("propertydescription", "assetdescription", "nameofproperty", "propertyname", "property")
+    date_terms = ("auctiondate", "auctionstartdate", "auctiondatetime", "dateofauction", "eauctiondate")
+    for table in parser.tables:
+        for header_position, header_row in enumerate(table[:-1]):
+            headers = [cell_text(cell) for cell in header_row]
+            property_column = column_index(headers, property_terms)
+            date_column = column_index(headers, date_terms)
+            if property_column is None or date_column is None:
+                continue
+            location_column = column_index(headers, ("location", "city", "district", "state"))
+            reserve_column = column_index(headers, ("reserveprice", "reserveamount", "upsetprice"))
+            emd_column = column_index(headers, ("emd", "earnestmoneydeposit"))
+            area_column = column_index(headers, ("area", "builtuparea"))
+            for row in table[header_position + 1:]:
+                values = [cell_text(cell) for cell in row]
+                if max(property_column, date_column) >= len(values):
+                    continue
+                auction_date = parse_date(values[date_column])
+                if not auction_date or auction_date.date() < datetime.now(timezone.utc).date():
+                    continue
+                notice_url = notice_link_for(row, source)
+                if not notice_url:
+                    continue
+                prop = values[property_column].strip()
+                if not prop or normalized(prop) in ("property", "propertydescription", "assetdescription"):
+                    continue
+                location = values[location_column] if location_column is not None and location_column < len(values) else ""
+                reserve = values[reserve_column] if reserve_column is not None and reserve_column < len(values) else ""
+                emd = values[emd_column] if emd_column is not None and emd_column < len(values) else ""
+                area = values[area_column] if area_column is not None and area_column < len(values) else ""
+                digest = hashlib.sha256(f"{notice_url}|{auction_date.isoformat()}".encode()).hexdigest()[:12].upper()
+                found.append({
+                    "id": f"LIVE-{digest}",
+                    "property": prop[:180],
+                    "location": location[:160] or "See official notice",
+                    "state": infer_state(f"{location} {prop}"),
+                    "bank": source["bank"],
+                    "assetType": "Property",
+                    "area": area or "See official notice",
+                    "reservePrice": reserve or "See official notice",
+                    "emd": emd or "See official notice",
+                    "auctionDate": auction_date.strftime("%d %b %Y, %I:%M %p"),
+                    "auctionDateIso": auction_date.date().isoformat(),
+                    "inspectionDate": "See official notice",
+                    "possessionType": "See official notice",
+                    "noticeUrl": notice_url,
+                    "sourceUrl": source["url"],
+                    "sourceName": source["name"],
+                    "lastVerifiedAt": datetime.now(timezone.utc).isoformat(),
+                    "isDemo": False,
+                })
+    return found
+
+
+def discover_source(source, robots_cache):
+    status = {"name": source["name"], "url": source["url"], "available": False, "pagesChecked": 0, "listingsFound": 0}
+    parser_robots = robots_for(source, robots_cache)
+    if not parser_robots.can_fetch(USER_AGENT, source["url"]):
+        status["error"] = "robots.txt disallows the source page"
+        return [], status
+
+    pages = [source["url"]] + sitemap_pages(source, parser_robots)
+    listings = []
+    notice_count = 0
+    visited = set()
+    while pages and len(visited) < MAX_PAGES_PER_SOURCE:
+        page_url = pages.pop(0)
+        if page_url in visited:
+            continue
+        visited.add(page_url)
+        if not parser_robots.can_fetch(USER_AGENT, page_url):
+            continue
+        try:
+            final_url, content_type, content = fetch_url(page_url)
+            if not is_source_url(final_url, source):
+                continue
+            status["available"] = True
+            status["pagesChecked"] += 1
+            parser = ListingPageParser()
+            parser.feed(content.decode("utf-8", errors="replace"))
+            listings.extend(parse_table_rows(parser, source))
+
+            for link in parser.links:
+                notice_url = urllib.parse.urljoin(final_url, link["href"])
+                if not is_source_url(notice_url, source):
+                    continue
+                link_label = " ".join(link["text"]).lower()
+                if (
+                    len(visited) + len(pages) < MAX_PAGES_PER_SOURCE
+                    and any(word in (notice_url + " " + link_label).lower() for word in AUCTION_WORDS)
+                    and not notice_url.lower().split("?", 1)[0].endswith(".pdf")
+                    and notice_url not in visited
+                    and notice_url not in pages
+                    and parser_robots.can_fetch(USER_AGENT, notice_url)
+                ):
+                    pages.append(notice_url)
+                is_pdf = notice_url.lower().split("?", 1)[0].endswith(".pdf")
+                looks_like_notice = is_pdf or ("notice" in link_label and any(word in link_label for word in ("sale", "auction", "e-auction")))
+                if not looks_like_notice or notice_count >= MAX_NOTICES_PER_SOURCE:
+                    continue
+                if not parser_robots.can_fetch(USER_AGENT, notice_url):
+                    continue
+                try:
+                    time.sleep(0.35)
+                    notice_final_url, notice_type, notice_content = fetch_url(notice_url)
+                    if not is_source_url(notice_final_url, source):
+                        continue
+                    notice_text = extract_pdf_text(notice_content)
+                    if notice_text:
+                        listing = parse_notice_text(notice_text, source, notice_final_url)
+                        if listing:
+                            listings.append(listing)
+                    notice_count += 1
+                except (urllib.error.URLError, OSError, ValueError):
+                    continue
+            time.sleep(0.35)
+        except (urllib.error.URLError, OSError, ValueError) as error:
+            status["error"] = str(error)[:180]
+            continue
+
+    unique = {listing["id"]: listing for listing in listings}
+    status["listingsFound"] = len(unique)
+    return list(unique.values()), status
+
+
+def read_dataset():
+    try:
+        return json.loads(DATA_FILE.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
-        current = {"auctions": []}
+        return {"auctions": [], "isDemo": True}
 
-    current["checkedAt"] = datetime.now(timezone.utc).isoformat()
-    current["sources"] = source_status
-    current.setdefault("isDemo", True)
-    if current["isDemo"]:
-        current["note"] = (
-            "DEMO ONLY: Every property, price, date, borrower and notice in this dataset is fictional. "
-            "These are not real bank auctions and cannot be used to bid. No live bank auction feed is connected yet."
+
+def existing_live_listings(current, today):
+    if current.get("isDemo", True):
+        return []
+    return [
+        item for item in current.get("auctions", [])
+        if not item.get("isDemo")
+        and not item.get("id", "").startswith("DEMO-")
+        and item.get("auctionDateIso", "9999-12-31") >= today.isoformat()
+    ]
+
+
+def run_collection():
+    sources_data = json.loads(SOURCES_FILE.read_text(encoding="utf-8"))
+    current = read_dataset()
+    robots_cache = {}
+    source_status = []
+    discovered = []
+    for source in sources_data["sources"]:
+        try:
+            listings, status = discover_source(source, robots_cache)
+            discovered.extend(listings)
+        except (urllib.error.URLError, OSError, ValueError) as error:
+            status = {"name": source["name"], "url": source["url"], "available": False, "pagesChecked": 0, "listingsFound": 0, "error": str(error)[:180]}
+        source_status.append(status)
+        print(json.dumps(status, ensure_ascii=False))
+
+    today = datetime.now(timezone.utc).date()
+    old_live = existing_live_listings(current, today)
+    combined = {item["id"]: item for item in old_live}
+    combined.update({item["id"]: item for item in discovered})
+    live_listings = list(combined.values())
+    checked_at = datetime.now(timezone.utc).isoformat()
+
+    if discovered:
+        auctions = live_listings
+        is_demo = False
+        updated_at = checked_at
+        note = (
+            f"{len(discovered)} upcoming listing(s) were parsed from public bank/portal pages. "
+            "Automatically extracted details may be incomplete; open and verify every original sale notice before relying on it."
         )
-    DATA_FILE.write_text(json.dumps(current, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps(source_status))
+    elif live_listings:
+        auctions = live_listings
+        is_demo = False
+        updated_at = current.get("updatedAt", checked_at)
+        note = (
+            "No new notices could be confirmed in this run. Showing previously collected future listings; "
+            "verify each original notice and auction status directly with the issuing bank."
+        )
+    else:
+        auctions = [item for item in current.get("auctions", []) if item.get("id", "").startswith("DEMO-")]
+        is_demo = True
+        updated_at = current.get("updatedAt", checked_at)
+        note = (
+            "DEMO ONLY: No live notice could be parsed from the checked sources. "
+            "Displayed sample properties are fictional and cannot be used to bid."
+        )
+
+    output = {
+        "updatedAt": updated_at,
+        "checkedAt": checked_at,
+        "isDemo": is_demo,
+        "note": note,
+        "sources": source_status,
+        "auctions": auctions,
+    }
+    DATA_FILE.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"liveListings": len(live_listings), "newListings": len(discovered), "isDemo": is_demo}))
+    return output
 
 
 if __name__ == "__main__":
-    main()
+    run_collection()
