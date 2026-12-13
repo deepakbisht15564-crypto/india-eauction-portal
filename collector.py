@@ -24,6 +24,11 @@ MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 FETCH_TIMEOUT_SECONDS = 10
 MAX_PAGES_PER_SOURCE = 5
 MAX_NOTICES_PER_SOURCE = 4
+ALLOWED_NOTICE_DOMAINS = (
+    "baanknet.com", "ibapi.in", "sbi.bank.in", "sbi.co.in", "pnb.bank.in",
+    "bankofbaroda.bank.in", "bankofbaroda.in", "hdfcbank.com",
+    "mstcecommerce.com", "bankauctions.in",
+)
 AUCTION_WORDS = ("auction", "e-auction", "eauction", "sale-notice", "sale_notice")
 STATE_NAMES = (
     "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
@@ -266,6 +271,14 @@ def is_source_url(url, source):
     )
 
 
+def is_allowed_notice_url(url):
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        return False
+    host = parsed.hostname.lower()
+    return any(host == domain or host.endswith("." + domain) for domain in ALLOWED_NOTICE_DOMAINS)
+
+
 def fetch_url(url):
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/pdf,application/xml,*/*"})
     with urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
@@ -325,7 +338,7 @@ def notice_link_for(row, source):
         for link in cell["links"]:
             url = urllib.parse.urljoin(source["url"], link["href"])
             label = " ".join(link["text"]).lower()
-            if is_source_url(url, source) and (
+            if (is_source_url(url, source) or is_allowed_notice_url(url)) and (
                 url.lower().split("?", 1)[0].endswith(".pdf")
                 or "notice" in label
                 or "notice" in url.lower()
@@ -346,6 +359,7 @@ def parse_table_rows(parser, source):
             if property_column is None or date_column is None:
                 continue
             location_column = column_index(headers, ("location", "city", "district", "state"))
+            bank_column = column_index(headers, ("bankname", "bank", "financialinstitution"))
             reserve_column = column_index(headers, ("reserveprice", "reserveamount", "upsetprice"))
             emd_column = column_index(headers, ("emd", "earnestmoneydeposit"))
             area_column = column_index(headers, ("area", "builtuparea"))
@@ -363,6 +377,7 @@ def parse_table_rows(parser, source):
                 if not prop or normalized(prop) in ("property", "propertydescription", "assetdescription"):
                     continue
                 location = values[location_column] if location_column is not None and location_column < len(values) else ""
+                bank = values[bank_column] if bank_column is not None and bank_column < len(values) else source["bank"]
                 reserve = values[reserve_column] if reserve_column is not None and reserve_column < len(values) else ""
                 emd = values[emd_column] if emd_column is not None and emd_column < len(values) else ""
                 area = values[area_column] if area_column is not None and area_column < len(values) else ""
@@ -371,8 +386,8 @@ def parse_table_rows(parser, source):
                     "id": f"LIVE-{digest}",
                     "property": prop[:180],
                     "location": location[:160] or "See official notice",
-                    "state": infer_state(f"{location} {prop}"),
-                    "bank": source["bank"],
+                    "state": infer_state(" ".join(values)),
+                    "bank": bank or source["bank"],
                     "assetType": "Property",
                     "area": area or "See official notice",
                     "reservePrice": reserve or "See official notice",
@@ -438,9 +453,9 @@ def discover_source(source, robots_cache):
 
             for link in parser.links:
                 notice_url = urllib.parse.urljoin(final_url, link["href"])
-                if not is_source_url(notice_url, source):
-                    continue
                 link_label = " ".join(link["text"]).lower()
+                if not is_source_url(notice_url, source) and not is_allowed_notice_url(notice_url):
+                    continue
                 if (
                     len(visited) + len(pages) < MAX_PAGES_PER_SOURCE
                     and any(word in (notice_url + " " + link_label).lower() for word in AUCTION_WORDS)
@@ -453,6 +468,8 @@ def discover_source(source, robots_cache):
                 is_pdf = notice_url.lower().split("?", 1)[0].endswith(".pdf")
                 looks_like_notice = is_pdf or ("notice" in link_label and any(word in link_label for word in ("sale", "auction", "e-auction")))
                 if not looks_like_notice or notice_count >= MAX_NOTICES_PER_SOURCE:
+                    continue
+                if not is_source_url(notice_url, source):
                     continue
                 if not parser_robots.can_fetch(USER_AGENT, notice_url):
                     continue

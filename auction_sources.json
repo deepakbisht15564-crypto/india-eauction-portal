@@ -34,6 +34,11 @@
       "url": "https://www.hdfcbank.com/",
       "listingPages": ["https://www.hdfcbank.com/personal/resources/auction-notices"],
       "bank": "HDFC Bank"
+    },
+    {
+      "name": "BankAuctions.in public aggregator",
+      "url": "https://bankauctions.in/",
+      "bank": "See original notice"
     }
   ]
 }

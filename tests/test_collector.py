@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from collector import ListingPageParser, existing_live_listings, parse_date, parse_notice_text, parse_table_rows
+from collector import ListingPageParser, existing_live_listings, is_allowed_notice_url, parse_date, parse_notice_text, parse_table_rows
 
 
 class CollectorTests(unittest.TestCase):
@@ -74,6 +74,10 @@ class CollectorTests(unittest.TestCase):
         }
 
         self.assertEqual(existing_live_listings(current, datetime.now(timezone.utc).date()), [])
+
+    def test_notice_links_must_use_an_approved_auction_domain(self):
+        self.assertTrue(is_allowed_notice_url("https://sbi.bank.in/sale-notice.pdf"))
+        self.assertFalse(is_allowed_notice_url("https://unrelated.example/sale-notice.pdf"))
 
 
 if __name__ == "__main__":
