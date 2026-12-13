@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-13T10:55:00+00:00",
-  "checkedAt": "2026-12-13T11:48:09.460714+00:00",
+  "checkedAt": "2026-12-13T11:52:09.661020+00:00",
   "isDemo": true,
   "note": "DEMO ONLY: No live notice could be parsed from the checked sources. Displayed sample properties are fictional and cannot be used to bid.",
   "sources": [
@@ -24,17 +24,19 @@
       "name": "State Bank of India",
       "url": "https://sbi.bank.in/",
       "available": true,
-      "pagesChecked": 4,
+      "pagesChecked": 5,
       "pagesCheckedUrls": [
         "https://sbi.bank.in/",
+        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/bank-e-auctions",
         "https://sbi.bank.in/web/sbi-in-the-news/auction-notices",
         "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/arc-drt",
-        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/bank-e-auctions"
+        "https://sbi.bank.in/web/sbi-in-the-news/auction-notices/mega-e-auction"
       ],
       "tableRowsSeen": 0,
+      "tableHeaders": [],
       "noticeFilesChecked": 4,
-      "listingsFound": 0,
-      "error": "HTTP Error 404: Not Found"
+      "noticePdfsWithText": 4,
+      "listingsFound": 0
     },
     {
       "name": "Punjab National Bank",
@@ -43,25 +45,44 @@
       "pagesChecked": 5,
       "pagesCheckedUrls": [
         "https://pnb.bank.in/",
-        "https://pnb.bank.in/Page-Not-Found.html",
         "https://pnb.bank.in/EAuction.aspx",
         "https://pnb.bank.in/EAuction-Archive.aspx",
+        "https://pnb.bank.in/Page-Not-Found.html",
         "https://pnb.bank.in/Page-Not-Found.html"
       ],
       "tableRowsSeen": 46,
+      "tableHeaders": [
+        [
+          "No third party/broker involvement allowed"
+        ],
+        [
+          "किसी तीसरे पक्ष/दलाल की भागीदारी की अनुमति नहीं है"
+        ],
+        [
+          "No third party/broker involvement allowed"
+        ]
+      ],
       "noticeFilesChecked": 4,
+      "noticePdfsWithText": 4,
       "listingsFound": 0
     },
     {
       "name": "Bank of Baroda",
-      "url": "https://www.bankofbaroda.in/",
-      "available": false,
-      "pagesChecked": 0,
-      "pagesCheckedUrls": [],
+      "url": "https://bankofbaroda.bank.in/",
+      "available": true,
+      "pagesChecked": 5,
+      "pagesCheckedUrls": [
+        "https://bankofbaroda.bank.in/",
+        "https://bankofbaroda.bank.in/e-auction",
+        "https://bankofbaroda.bank.in/banking-mantra/others/videos/mega-e-auction",
+        "https://bankofbaroda.bank.in/e-auction#second-scroll",
+        "https://bankofbaroda.bank.in/e-auction/e-auction-notices"
+      ],
       "tableRowsSeen": 0,
-      "noticeFilesChecked": 0,
-      "listingsFound": 0,
-      "error": "Source redirected outside its official domain"
+      "tableHeaders": [],
+      "noticeFilesChecked": 4,
+      "noticePdfsWithText": 4,
+      "listingsFound": 0
     },
     {
       "name": "HDFC Bank",
