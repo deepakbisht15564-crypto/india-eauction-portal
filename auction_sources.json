@@ -14,19 +14,19 @@
     {
       "name": "State Bank of India",
       "url": "https://sbi.bank.in/",
-      "listingPages": ["https://sbi.bank.in/web/interest-rates/auction-notices"],
+      "listingPages": ["https://sbi.bank.in/web/sbi-in-the-news/auction-notices/bank-e-auctions"],
       "bank": "State Bank of India (SBI)"
     },
     {
       "name": "Punjab National Bank",
       "url": "https://pnb.bank.in/",
-      "listingPages": ["https://pnb.bank.in/En/auction-of-property.aspx"],
+      "listingPages": ["https://pnb.bank.in/EAuction.aspx"],
       "bank": "Punjab National Bank (PNB)"
     },
     {
       "name": "Bank of Baroda",
-      "url": "https://www.bankofbaroda.in/",
-      "listingPages": ["https://www.bankofbaroda.in/e-auction"],
+      "url": "https://bankofbaroda.bank.in/",
+      "listingPages": ["https://bankofbaroda.bank.in/e-auction"],
       "bank": "Bank of Baroda (BOB)"
     },
     {

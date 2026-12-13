@@ -376,7 +376,9 @@ def discover_source(source, robots_cache):
         "pagesChecked": 0,
         "pagesCheckedUrls": [],
         "tableRowsSeen": 0,
+        "tableHeaders": [],
         "noticeFilesChecked": 0,
+        "noticePdfsWithText": 0,
         "listingsFound": 0,
     }
     parser_robots = robots_for(source, robots_cache)
@@ -406,6 +408,9 @@ def discover_source(source, robots_cache):
             parser = ListingPageParser()
             parser.feed(content.decode("utf-8", errors="replace"))
             status["tableRowsSeen"] += sum(len(table) for table in parser.tables)
+            for table in parser.tables:
+                if table and len(status["tableHeaders"]) < 3:
+                    status["tableHeaders"].append([cell_text(cell)[:60] for cell in table[0][:12]])
             listings.extend(parse_table_rows(parser, source))
 
             for link in parser.links:
@@ -436,6 +441,7 @@ def discover_source(source, robots_cache):
                     status["noticeFilesChecked"] += 1
                     notice_text = extract_pdf_text(notice_content)
                     if notice_text:
+                        status["noticePdfsWithText"] += 1
                         listing = parse_notice_text(notice_text, source, notice_final_url)
                         if listing:
                             listings.append(listing)
