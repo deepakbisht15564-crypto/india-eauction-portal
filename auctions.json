@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-13T10:55:00+00:00",
-  "checkedAt": "2026-12-13T11:52:09.661020+00:00",
+  "checkedAt": "2026-12-13T12:03:47.275066+00:00",
   "isDemo": true,
   "note": "DEMO ONLY: No live notice could be parsed from the checked sources. Displayed sample properties are fictional and cannot be used to bid.",
   "sources": [
@@ -36,6 +36,44 @@
       "tableHeaders": [],
       "noticeFilesChecked": 4,
       "noticePdfsWithText": 4,
+      "noticeParseDiagnostics": [
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        },
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        },
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": [
+            "30.07.2022"
+          ]
+        },
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": [
+            "01.08.2024"
+          ]
+        }
+      ],
       "listingsFound": 0
     },
     {
@@ -64,25 +102,49 @@
       ],
       "noticeFilesChecked": 4,
       "noticePdfsWithText": 4,
+      "noticeParseDiagnostics": [
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        },
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        },
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        },
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        }
+      ],
       "listingsFound": 0
     },
     {
       "name": "Bank of Baroda",
       "url": "https://bankofbaroda.bank.in/",
-      "available": true,
-      "pagesChecked": 5,
-      "pagesCheckedUrls": [
-        "https://bankofbaroda.bank.in/",
-        "https://bankofbaroda.bank.in/e-auction",
-        "https://bankofbaroda.bank.in/banking-mantra/others/videos/mega-e-auction",
-        "https://bankofbaroda.bank.in/e-auction#second-scroll",
-        "https://bankofbaroda.bank.in/e-auction/e-auction-notices"
-      ],
-      "tableRowsSeen": 0,
-      "tableHeaders": [],
-      "noticeFilesChecked": 4,
-      "noticePdfsWithText": 4,
-      "listingsFound": 0
+      "available": false,
+      "pagesChecked": 0,
+      "listingsFound": 0,
+      "error": "<urlopen error [Errno 111] Connection refused>"
     },
     {
       "name": "HDFC Bank",
