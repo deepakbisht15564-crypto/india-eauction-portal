@@ -23,7 +23,7 @@ USER_AGENT = "IndiaAuctionNoticeIndexer/1.0 (public notice links; low-frequency 
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 FETCH_TIMEOUT_SECONDS = 10
 MAX_PAGES_PER_SOURCE = 5
-MAX_NOTICES_PER_SOURCE = 4
+MAX_NOTICES_PER_SOURCE = 12
 ALLOWED_NOTICE_DOMAINS = (
     "baanknet.com", "ibapi.in", "sbi.bank.in", "sbi.co.in", "pnb.bank.in",
     "bankofbaroda.bank.in", "bankofbaroda.in", "hdfcbank.com",
@@ -309,6 +309,42 @@ def notice_source_type(url):
     return "aggregator" if host == "bankauctions.in" or host.endswith(".bankauctions.in") else "official"
 
 
+def enrich_listing_from_notice(text, listing):
+    property_description = labeled_value(text, PROPERTY_LABELS)
+    if property_description:
+        listing["property"] = property_description[:180]
+    reserve = money_value(text, ("reserve price", "reserve amount", "upset price"))
+    if reserve:
+        listing["reservePrice"] = f"₹{reserve}"
+    emd = money_value(text, ("earnest money deposit", "emd amount", "emd"))
+    if emd:
+        listing["emd"] = f"₹{emd}"
+    location = labeled_value(text, ("property address", "situated at", "location", "address"))
+    if location:
+        listing["location"] = location[:160]
+    state = infer_state(f"{location} {property_description}")
+    if state != "Not specified":
+        listing["state"] = state
+    area = labeled_value(text, ("area", "built up area", "plot area", "land area"))
+    if area:
+        listing["area"] = area[:80]
+    possession = labeled_value(text, ("possession status", "nature of possession", "possession"))
+    if possession:
+        listing["possessionType"] = possession[:80]
+    auction_line = labeled_value(text, AUCTION_DATE_LABELS)
+    auction_match = DATE_RE.search(auction_line)
+    auction_date = parse_date(auction_match.group(0)) if auction_match else None
+    if auction_date and auction_date.date() >= datetime.now(timezone.utc).date():
+        listing["auctionDate"] = format_auction_date(auction_date, auction_line)
+        listing["auctionDateIso"] = auction_date.date().isoformat()
+    inspection_line = labeled_value(text, ("date and time of inspection", "inspection date", "date of inspection"))
+    inspection_match = DATE_RE.search(inspection_line)
+    inspection_date = parse_date(inspection_match.group(0)) if inspection_match else None
+    if inspection_date:
+        listing["inspectionDate"] = format_auction_date(inspection_date, inspection_line)
+    return listing
+
+
 def fetch_url(url):
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/pdf,application/xml,*/*"})
     with urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:
@@ -392,6 +428,7 @@ def detail_link_for(row, source):
 
 
 def notice_link_from_page(parser, page_url, source):
+    matches = []
     for link in parser.links:
         url = urllib.parse.urljoin(page_url, link["href"])
         label = " ".join(link["text"]).lower()
@@ -399,8 +436,8 @@ def notice_link_from_page(parser, page_url, source):
             continue
         is_pdf = url.lower().split("?", 1)[0].endswith(".pdf")
         if is_pdf or "sale notice" in label or "auction notice" in label or "e-auction notice" in label:
-            return url
-    return ""
+            matches.append(url)
+    return next((url for url in matches if notice_source_type(url) == "official"), matches[0] if matches else "")
 
 
 def parse_table_rows(parser, source):
@@ -480,6 +517,8 @@ def discover_source(source, robots_cache):
         "noticeFilesChecked": 0,
         "noticePdfsWithText": 0,
         "noticeParseDiagnostics": [],
+        "noticeReadFailures": 0,
+        "detailFetchFailures": 0,
         "listingsFound": 0,
     }
     parser_robots = robots_for(source, robots_cache)
@@ -533,8 +572,26 @@ def discover_source(source, robots_cache):
                     listing["noticeUrl"] = notice_url
                     listing["noticeSourceType"] = notice_source_type(notice_url)
                     status["noticeFilesChecked"] += 1
+                    if (
+                        status["noticeFilesChecked"] < MAX_NOTICES_PER_SOURCE
+                        and is_source_url(notice_url, source)
+                        and notice_url.lower().split("?", 1)[0].endswith(".pdf")
+                        and parser_robots.can_fetch(USER_AGENT, notice_url)
+                    ):
+                        try:
+                            time.sleep(0.35)
+                            notice_final_url, _, notice_content = fetch_url(notice_url)
+                            if is_source_url(notice_final_url, source):
+                                notice_text = extract_pdf_text(notice_content)
+                                if notice_text:
+                                    status["noticePdfsWithText"] += 1
+                                    listing = enrich_listing_from_notice(notice_text, listing)
+                        except (urllib.error.URLError, OSError, ValueError) as error:
+                            status["noticeReadFailures"] += 1
+                            print(f"Notice PDF read failed for {listing['id']}: {error}")
                     listings.append(listing)
                 except (urllib.error.URLError, OSError, ValueError):
+                    status["detailFetchFailures"] += 1
                     continue
 
             for link in parser.links:

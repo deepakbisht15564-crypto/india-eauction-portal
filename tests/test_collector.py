@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from collector import ListingPageParser, existing_live_listings, format_auction_date, infer_state, is_allowed_notice_url, notice_link_from_page, parse_date, parse_notice_text, parse_table_rows
+from collector import ListingPageParser, enrich_listing_from_notice, existing_live_listings, format_auction_date, infer_state, is_allowed_notice_url, notice_link_from_page, parse_date, parse_notice_text, parse_table_rows
 
 
 class CollectorTests(unittest.TestCase):
@@ -73,6 +73,22 @@ class CollectorTests(unittest.TestCase):
     def test_date_only_listing_does_not_show_a_fake_midnight_time(self):
         parsed = parse_date("22/01/2027")
         self.assertEqual(format_auction_date(parsed, "22/01/2027"), "22 Jan 2027")
+
+    def test_pdf_notice_enriches_missing_reserve_and_emd(self):
+        auction_date = (datetime.now(timezone.utc).date() + timedelta(days=30)).strftime("%d %b %Y")
+        listing = {"reservePrice": "See official notice", "emd": "See official notice"}
+        text = f"""
+        Description of the property: Residential plot in Gurugram, Haryana
+        Reserve Price: Rs. 45,00,000
+        EMD: Rs. 4,50,000
+        Date of Auction: {auction_date}
+        """
+
+        enriched = enrich_listing_from_notice(text, listing)
+
+        self.assertEqual(enriched["reservePrice"], "₹45,00,000")
+        self.assertEqual(enriched["emd"], "₹4,50,000")
+        self.assertEqual(enriched["state"], "Haryana")
 
     def test_demo_records_are_never_carried_forward_as_live_data(self):
         current = {
