@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8f6" />
+    <title>Account — BidEstate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="auth-shell">
+      <aside class="auth-visual">
+        <a class="brand" href="index.html"><span class="brand-icon">B</span><span>bid<span>estate</span></span></a>
+        <div class="auth-quote">
+          <p>Make informed decisions, one property at a time.</p>
+          <span>Property auction information, in one place.</span>
+        </div>
+      </aside>
+      <section class="auth-panel">
+        <a class="auth-home" href="index.html">← Back to BidEstate</a>
+        <div class="auth-content">
+          <p class="eyebrow">YOUR BIDESTATE ACCOUNT</p>
+          <h1 id="authHeading">Welcome back</h1>
+          <p class="auth-intro" id="authIntro">Log in to search auctions and manage your access.</p>
+
+          <div class="auth-tabs" id="authTabs" role="tablist">
+            <button type="button" class="active" id="loginTab" role="tab" aria-selected="true">Log in</button>
+            <button type="button" id="signupTab" role="tab" aria-selected="false">Create account</button>
+          </div>
+          <form class="auth-form" id="authForm">
+            <label id="nameField" hidden>Full name<input id="fullName" name="name" autocomplete="name" /></label>
+            <label>Email address<input id="email" name="email" type="email" autocomplete="email" required /></label>
+            <label>Password<input id="password" name="password" type="password" minlength="8" autocomplete="current-password" required /></label>
+            <button class="button button-green" id="authSubmit" type="submit">Log in <span aria-hidden="true">→</span></button>
+          </form>
+          <p class="auth-message" id="authMessage" role="status" aria-live="polite"></p>
+
+          <div class="account-card" id="accountCard" hidden>
+            <p>Signed in as</p>
+            <strong id="accountEmail"></strong>
+            <p id="membershipStatus">Loading membership…</p>
+            <div class="account-actions">
+              <button class="button button-green" type="button" id="subscribeButton">Subscribe · ₹1,500/month</button>
+              <button class="button button-dark" type="button" id="cancelButton" hidden>Cancel renewal</button>
+              <a class="button button-dark" href="owner.html" id="ownerLink" hidden>Owner dashboard</a>
+              <button class="button button-dark" type="button" id="logoutButton">Log out</button>
+            </div>
+          </div>
+
+          <div class="auth-separator"><span>MEMBERSHIP</span></div>
+          <div class="auth-plan" id="subscribe">
+            <div class="auth-plan-head"><strong>BidEstate Plus · monthly</strong><b>₹1,500</b></div>
+            <p>Search after your two free searches and unlock up to 200 unique property detail files in each subscription billing period.</p>
+            <button class="button button-green" type="button" id="planButton">Continue to secure checkout <span aria-hidden="true">↗</span></button>
+          </div>
+          <p class="auth-fine-print">Subscription access is activated only after payment confirmation. Auction information can change; always verify the original notice with the issuing institution.</p>
+        </div>
+      </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="login.js"></script>
+  </body>
+</html>

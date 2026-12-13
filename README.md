@@ -1,36 +1,85 @@
-# India E-Auction Portal
+# BidEstate
 
-Static-first auction directory with a small Python server for serving the UI and auction JSON.
+BidEstate is an English-language directory for upcoming Indian bank and NBFC property auctions. It provides source-linked listings, account-based search limits, property detail downloads, monthly subscriptions, and an owner-only full export.
 
-## Run locally
+## What users can do
+
+- Create an account and run two free searches.
+- Subscribe for ₹1,500 per month to continue searching and unlock up to 200 unique properties during each active subscription period.
+- Revisit and download details for an unlocked property without consuming another unlock during that billing period.
+- Review the source and available sale notice for each listing.
+- The authorized owner can search, view, and export the complete active directory without subscriber limits.
+
+The site does not place bids or guarantee auction data. Public listings and original notices can change; users must verify every detail with the issuing institution.
+
+## Architecture and access control
+
+- The public website is a static GitHub Pages app. Auction details are not packaged into the Pages artifact.
+- Supabase Auth manages user accounts; Supabase Postgres and Edge Functions enforce search, subscription, and property-unlock limits server-side.
+- Razorpay handles recurring INR subscriptions. The backend verifies checkout signatures and Razorpay webhooks; the subscription price is never accepted from the browser.
+- The daily GitHub Actions collector reads the existing private listing set, scans permitted public sources, and syncs results to Supabase.
+- `supabase-config.js` contains only the public Supabase URL, public anon key, and Razorpay checkout key ID. Never put a Supabase service-role key or Razorpay secret in a public file.
+
+## Initial setup required
+
+The repository does not include credentials for a Supabase project or Razorpay account. Membership, payment, search, and owner exports stay disabled until these steps are completed.
+
+1. Create a Supabase project. Apply `supabase/migrations/20261213000000_membership.sql` in the SQL editor (or with the Supabase CLI).
+2. Set the Supabase Auth site URL to the deployed GitHub Pages URL and configure email confirmation/SMTP for production.
+3. Create a Razorpay monthly subscription plan for exactly ₹1,500 (INR, monthly, interval 1). Copy its plan ID.
+4. Deploy the Edge Functions in `supabase/functions/`. Set these server-side Supabase secrets:
+
+   ```text
+   SUPABASE_SERVICE_ROLE_KEY
+   RAZORPAY_KEY_ID
+   RAZORPAY_KEY_SECRET
+   RAZORPAY_PLAN_ID
+   RAZORPAY_WEBHOOK_SECRET
+   AUCTION_INGEST_SECRET
+   ```
+
+   Supabase provides `SUPABASE_URL` and `SUPABASE_ANON_KEY` to Edge Functions. `billing-webhook`, `collector-data`, and `ingest-auctions` have JWT verification disabled in `supabase/config.toml`; their own signature/shared-secret checks are mandatory.
+5. In Razorpay, configure the webhook URL as `https://<project-ref>.supabase.co/functions/v1/billing-webhook` with the same webhook secret. Subscribe to subscription activation, charge, cancellation, pause/resume, completion, and halt events.
+6. In GitHub repository **Settings → Secrets and variables → Actions**, add:
+
+   ```text
+   SUPABASE_URL
+   AUCTION_INGEST_SECRET
+   ```
+
+   `AUCTION_INGEST_SECRET` must match the Supabase Edge Function secret.
+7. Set the public Supabase URL, public anon key, and Razorpay key ID in `supabase-config.js`, then deploy the website.
+8. Create and confirm your owner account through `login.html`. In the Supabase SQL editor, promote only your verified account:
+
+   ```sql
+   update public.profiles
+   set role = 'owner'
+   where lower(email) = lower('YOUR_VERIFIED_OWNER_EMAIL');
+   ```
+
+   The owner export is protected by the Edge Function role check; hiding the dashboard link alone is not used as authorization.
+
+Use Razorpay test keys and a test plan before enabling live payments. A live subscription requires a correctly configured Razorpay plan and webhook.
+
+## Daily listing collection
+
+`.github/workflows/pages.yml` runs daily at 06:00 IST and on manual dispatch. The collector checks source robots rules, scans configured public sources, reads supported HTML/PDF notices, and sends non-demo results to Supabase. It does not publish the collected dataset in the Pages artifact or commit it to the repository. If the Supabase Actions secrets are missing, the workflow reports a warning and cannot persist listings.
+
+Coverage is partial: some bank portals block automated access, require JavaScript, or publish scanned notices. Automatically extracted information may be incomplete. Aggregator listings must be verified against the issuing bank's original notice.
+
+The repository previously contained public sample/live listing JSON in its Git history. Removing that file from the current branch does not erase existing public Git history or make original public notices private. The subscription controls access through BidEstate's current API; it cannot prevent people from accessing auction notices on their original public sources.
+
+## Local development
 
 ```sh
 python3 -m pip install -r requirements.txt
 python3 server.py
 ```
 
-Open <http://127.0.0.1:4173>.
+Open <http://127.0.0.1:4173>. The public search and membership flows require configured Supabase and Razorpay services.
 
-The static site can also be hosted on GitHub Pages. It falls back to `auctions.json` when the Python API is not available.
+Run collector tests with:
 
-## GitHub Pages deployment
-
-The workflow in `.github/workflows/pages.yml` collects notices and deploys the repository root whenever a commit is pushed to `main`, when manually triggered, and daily at 06:00 India Standard Time. The deployed page is static and reads its current dataset from `auctions.json`.
-
-## Demo dataset and notices
-
-`auctions.json` contains 18 **fictional demo records** dated January and February 2027, covering sample bank auctions in Haryana, Delhi, Maharashtra, Uttar Pradesh and other states. Bank names, property details, amounts, dates and borrowers are illustrative only. They are not verified or published bank auction listings.
-
-Each “Sample notice” opens a printable mock notice. The notice page and Excel export explicitly label the data as fictional. Never use these records for bidding, payment or property due diligence.
-
-## Automatic collection and limits
-
-`auction_sources.json` lists free public bank auction portals, bank homepages, and a public aggregator. `collector.py` checks each site's `robots.txt`, follows same-site auction pages and sitemaps at a low request rate, reads structured HTML tables, and extracts text from readable PDF notices. Aggregator listings are accepted only when a sale-notice link is found, and remain marked as aggregator-sourced. It imports only future listings with a notice link; it does not invent missing fields. `pypdf` is used for text-based PDF notices.
-
-Many bank portals are dynamic, require JavaScript/login, or publish scanned PDFs. Those sources may not yield listings until a source-specific adapter is added. Every automatically parsed listing must still be checked against its original notice; the collector cannot verify title, possession, withdrawal, or whether the auction is still active. If no listing is parsed, the site keeps clearly labelled fictional demo records rather than implying the demo data is real.
-
-The GitHub Actions workflow runs the collector before deploying and commits dataset changes back to `main`. The local Refresh button runs the same collector through `server.py`.
-
-## Excel export
-
-The Download Excel button exports the currently filtered rows as an Excel-compatible `.xls` file, including the source page, original notice URL, and an explicit demo or auto-parsed status.
+```sh
+python3 -m unittest discover -s tests -v
+```

@@ -47,5 +47,5 @@ class AuctionHandler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = 4173
-    print(f"Hammer auction website running at http://127.0.0.1:{port}")
-    ThreadingHTTPServer(("0.0.0.0", port), AuctionHandler).serve_forever()
+    print(f"BidEstate local preview running at http://127.0.0.1:{port}")
+    ThreadingHTTPServer(("127.0.0.1", port), AuctionHandler).serve_forever()

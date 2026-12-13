@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f8f6" />
+    <title>Owner dashboard — BidEstate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="owner-shell">
+    <header class="owner-header">
+      <a class="brand" href="index.html"><span class="brand-icon">B</span><span>bid<span>estate</span></span></a>
+      <div class="account-actions">
+        <a class="button button-dark" href="index.html">View website</a>
+        <button class="button button-dark" id="logoutButton" type="button">Log out</button>
+      </div>
+    </header>
+    <main class="owner-main">
+      <p class="eyebrow">PRIVATE OWNER AREA</p>
+      <h1>Owner dashboard</h1>
+      <p>Download the complete current auction directory and property details. Owner access is verified on the server and is not limited by subscriber quotas.</p>
+      <section class="owner-panel">
+        <h2>Full property export</h2>
+        <p>Export all active listings, source links, available sale notice URLs, and parsed property details as an Excel-compatible file.</p>
+        <div class="owner-toolbar">
+          <button class="button button-green" id="exportButton" type="button">Download all properties ↓</button>
+          <span class="owner-stat" id="propertyCount">Verifying owner access…</span>
+        </div>
+        <p id="ownerMessage" role="status" aria-live="polite"></p>
+      </section>
+      <section class="owner-panel">
+        <h2>Access and data notes</h2>
+        <p>New accounts are regular users by default. To grant owner privileges, update the role for your verified account in the Supabase SQL editor. Never expose the Supabase service-role key in the website or repository.</p>
+        <p>Listings come from public sources and may be incomplete or out of date. Confirm each auction and sale notice with its issuing bank.</p>
+      </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="owner.js"></script>
+  </body>
+</html>

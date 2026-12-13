@@ -3,206 +3,145 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hammer — Curated Auctions</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2250%22 fill=%22%23171916%22/><text x=%2250%22 y=%2268%22 text-anchor=%22middle%22 font-size=%2260%22 fill=%22white%22 font-family=%22serif%22>H</text></svg>" />
+    <meta name="description" content="Find verified bank and NBFC property auctions across India, with searchable listings and original sale notices." />
+    <meta name="theme-color" content="#f7f8f6" />
+    <title>BidEstate — Indian Property Auctions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Hammer home">
-        <span class="brand-mark">H</span>
-        <span>HAMMER</span>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="BidEstate home">
+        <span class="brand-icon" aria-hidden="true">B</span>
+        <span>bid<span>estate</span></span>
       </a>
-      <nav class="nav-links" aria-label="Main navigation">
-        <a class="active" href="#">Auctions</a>
-        <a href="#discover">Discover</a>
-        <a href="#india-auctions">India Auctions</a>
-        <a href="#categories">Categories</a>
-        <a href="#how">How it works</a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#auctions">Auctions</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#pricing">Pricing</a>
       </nav>
       <div class="header-actions">
-        <button class="icon-button" aria-label="Search" id="searchButton">
-          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-        </button>
-        <button class="icon-button notification" aria-label="Notifications">
-          <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z"/><path d="M10 21h4"/></svg>
-        </button>
-        <button class="avatar" aria-label="Account">AM</button>
+        <a class="login-link" href="login.html">Log in</a>
+        <a class="button button-dark button-small" href="login.html#create-account">Get started <span aria-hidden="true">↗</span></a>
       </div>
     </header>
 
     <main>
       <section class="hero">
         <div class="hero-copy">
-          <p class="eyebrow">LIVE AUCTIONS · LOTS FROM $50</p>
-          <h1>Discover objects<br />worth <em>remembering.</em></h1>
-          <p class="hero-text">Bid on rare finds, iconic design and collectible pieces, handpicked by experts.</p>
-          <div class="hero-actions">
-            <a class="primary-button" href="#discover">Explore auctions <span>→</span></a>
-            <button class="text-button" id="sellButton">Sell with us <span>↗</span></button>
+          <div class="eyebrow"><span class="eyebrow-dot"></span> INDIA'S BANK AUCTION DIRECTORY</div>
+          <h1>Find your next<br />property <em>opportunity.</em></h1>
+          <p class="hero-description">Search upcoming bank and NBFC auctions across India. Get the details, read the sale notice, and make your next move with confidence.</p>
+          <a class="button button-dark hero-cta" href="#auctions">Explore properties <span aria-hidden="true">↓</span></a>
+          <div class="hero-proof">
+            <span class="proof-icon" aria-hidden="true">✓</span>
+            <span>Public notices. Clear sources. No bidding on your behalf.</span>
           </div>
         </div>
-
-        <article class="featured-card">
-          <img src="assets/featured.svg" alt="Sculptural green lounge chair" />
-          <div class="featured-overlay">
-            <div class="live-label"><span></span> Live auction</div>
-            <button class="watch-button" aria-label="Add to watchlist" data-watch>
-              <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
-            </button>
-            <div class="featured-details">
-              <p class="lot-label">LOT 028 · DESIGN</p>
-              <h2>Sculptural Lounge Chair</h2>
-              <div class="bid-row">
-                <div><span>Current bid</span><strong data-bid>$4,800</strong></div>
-                <div class="countdown" data-time="23:42:18">
-                  <span>Ends in</span><strong>23h 42m</strong>
-                </div>
-              </div>
-              <button class="place-bid" data-place-bid>Place bid</button>
-            </div>
+        <div class="hero-image-wrap">
+          <img class="hero-image" src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&amp;fit=crop&amp;w=1500&amp;q=85" alt="Contemporary home surrounded by greenery" fetchpriority="high" />
+          <div class="image-shade"></div>
+          <div class="image-caption">
+            <span class="caption-kicker">DISCOVER PROPERTIES</span>
+            <strong>Opportunity starts with the right information.</strong>
           </div>
-        </article>
+          <div class="floating-note"><span class="note-check">✓</span><span><strong>One place to start</strong><small>Search notices from multiple sources</small></span></div>
+        </div>
       </section>
 
-      <section class="category-strip" id="categories" aria-label="Categories">
-        <button class="category active" data-category="All">All lots <span>128</span></button>
-        <button class="category" data-category="Design">Design <span>42</span></button>
-        <button class="category" data-category="Art">Art <span>31</span></button>
-        <button class="category" data-category="Jewelry">Jewelry <span>24</span></button>
-        <button class="category" data-category="Fashion">Fashion <span>18</span></button>
-        <button class="category" data-category="Watches">Watches <span>13</span></button>
-      </section>
-
-      <section class="lots-section" id="discover">
-        <div class="section-heading">
+      <section class="search-section" id="auctions">
+        <div class="search-heading">
           <div>
-            <p class="eyebrow">CURATED FOR YOU</p>
-            <h2>Trending lots</h2>
+            <p class="eyebrow">YOUR NEXT STEP STARTS HERE</p>
+            <h2>Search property auctions</h2>
           </div>
-          <div class="carousel-controls">
-            <button id="prevLots" aria-label="Previous lots">←</button>
-            <button id="nextLots" aria-label="Next lots">→</button>
+          <p class="search-allowance" id="searchAllowance"><span class="allowance-dot"></span> 2 free searches with an account</p>
+        </div>
+        <form class="search-form" id="auctionSearchForm">
+          <label class="search-field">
+            <span>Location or keyword</span>
+            <input id="keywordInput" type="search" placeholder="City, property type, bank..." autocomplete="off" />
+          </label>
+          <label class="search-field">
+            <span>State</span>
+            <select id="stateSelect">
+              <option value="">All India</option>
+              <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option>
+              <option>Bihar</option><option>Chandigarh</option><option>Chhattisgarh</option>
+              <option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option>
+              <option>Goa</option><option>Gujarat</option><option>Haryana</option>
+              <option>Himachal Pradesh</option><option>Jammu and Kashmir</option><option>Jharkhand</option>
+              <option>Karnataka</option><option>Kerala</option><option>Ladakh</option>
+              <option>Lakshadweep</option><option>Madhya Pradesh</option><option>Maharashtra</option>
+              <option>Manipur</option><option>Meghalaya</option><option>Mizoram</option>
+              <option>Nagaland</option><option>Odisha</option><option>Puducherry</option>
+              <option>Punjab</option><option>Rajasthan</option><option>Sikkim</option>
+              <option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option>
+              <option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option>
+            </select>
+          </label>
+          <label class="search-field">
+            <span>Bank</span>
+            <input id="bankSelect" type="search" placeholder="Any bank" autocomplete="organization" />
+          </label>
+          <button class="button button-green search-submit" type="submit"><span aria-hidden="true">⌕</span> Search auctions</button>
+        </form>
+        <div class="search-message" id="searchMessage" role="status" aria-live="polite"></div>
+        <div class="results-heading" id="resultsHeading" hidden>
+          <div><p class="eyebrow">MATCHING LISTINGS</p><h3 id="resultsTitle">Search results</h3></div>
+          <span id="resultsCount"></span>
+        </div>
+        <div class="property-grid" id="propertyGrid" aria-live="polite"></div>
+      </section>
+
+      <section class="trust-strip" id="how-it-works">
+        <div><span class="trust-icon">01</span><span><strong>Search notices</strong><small>Explore upcoming listings from public sources.</small></span></div>
+        <div><span class="trust-icon">02</span><span><strong>Review the details</strong><small>Read property information and source documents.</small></span></div>
+        <div><span class="trust-icon">03</span><span><strong>Verify before you act</strong><small>Confirm every detail with the issuing bank.</small></span></div>
+      </section>
+
+      <section class="pricing-section" id="pricing">
+        <div class="pricing-copy">
+          <p class="eyebrow">SIMPLE, TRANSPARENT ACCESS</p>
+          <h2>More clarity.<br /><em>One simple plan.</em></h2>
+          <p>Start with two free searches. Need more? Get a month of access to search and unlock up to 200 unique property detail files.</p>
+          <div class="pricing-points">
+            <span><i>✓</i> Up to 200 unique property details per billing month</span>
+            <span><i>✓</i> Download property details and available sale notices</span>
+            <span><i>✓</i> Cancel future renewals through your account</span>
           </div>
         </div>
-
-        <div class="lots-grid" id="lotsGrid">
-          <article class="lot-card" data-category="Art">
-            <div class="lot-image">
-              <img src="assets/art.svg" alt="Abstract framed artwork" />
-              <span class="status">Ending soon</span>
-              <button class="watch-button" aria-label="Watch lot" data-watch>
-                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
-              </button>
-            </div>
-            <div class="lot-info">
-              <p>Lot 112 · Art</p>
-              <h3>Abstract Composition, 1968</h3>
-              <div class="lot-bid"><div><span>Current bid</span><strong>$2,650</strong></div><div><span>Ends in</span><strong>2h 18m</strong></div></div>
-            </div>
-          </article>
-
-          <article class="lot-card" data-category="Watches">
-            <div class="lot-image">
-              <img src="assets/watch.svg" alt="Classic wristwatch" />
-              <span class="status live">Live</span>
-              <button class="watch-button" aria-label="Watch lot" data-watch>
-                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
-              </button>
-            </div>
-            <div class="lot-info">
-              <p>Lot 036 · Watches</p>
-              <h3>Automatic Heritage Watch</h3>
-              <div class="lot-bid"><div><span>Current bid</span><strong>$8,200</strong></div><div><span>Ends in</span><strong>04h 50m</strong></div></div>
-            </div>
-          </article>
-
-          <article class="lot-card" data-category="Jewelry">
-            <div class="lot-image">
-              <img src="assets/jewelry.svg" alt="Gold pendant necklace" />
-              <button class="watch-button" aria-label="Watch lot" data-watch>
-                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
-              </button>
-            </div>
-            <div class="lot-info">
-              <p>Lot 064 · Jewelry</p>
-              <h3>18k Gold Sculptural Pendant</h3>
-              <div class="lot-bid"><div><span>Current bid</span><strong>$1,180</strong></div><div><span>Ends in</span><strong>11h 06m</strong></div></div>
-            </div>
-          </article>
-
-          <article class="lot-card" data-category="Design">
-            <div class="lot-image">
-              <img src="assets/design.svg" alt="Modern designer chair" />
-              <button class="watch-button" aria-label="Watch lot" data-watch>
-                <svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>
-              </button>
-            </div>
-            <div class="lot-info">
-              <p>Lot 091 · Design</p>
-              <h3>Italian Oak Lounge Chair</h3>
-              <div class="lot-bid"><div><span>Current bid</span><strong>$3,400</strong></div><div><span>Ends in</span><strong>1d 03h</strong></div></div>
-            </div>
-          </article>
+        <div class="price-card">
+          <div class="price-card-top"><span class="plan-label">BIDESTATE PLUS</span><span class="plan-badge">ONE MONTH</span></div>
+          <div class="price"><strong>₹1,500</strong><span>/ month</span></div>
+          <p>For buyers who want to research with confidence.</p>
+          <a class="button button-green price-button" href="login.html#subscribe">Subscribe securely <span aria-hidden="true">↗</span></a>
+          <small>Secure checkout powered by Razorpay. Your subscription and monthly access are managed in your account.</small>
         </div>
       </section>
 
-      <section class="india-section" id="india-auctions">
-        <div class="india-heading">
-          <div>
-            <p class="eyebrow">INDIA · BANK & NBFC PROPERTY AUCTIONS</p>
-            <h2>Upcoming auction directory</h2>
-          </div>
-          <div class="india-actions">
-            <span id="lastUpdated">Checking official sources…</span>
-            <button class="outline-button" id="refreshAuctions">Refresh</button>
-            <button class="primary-button compact" id="downloadExcel">Download Excel <span>↓</span></button>
-          </div>
-        </div>
-
-        <div class="india-filters">
-          <input type="search" id="indiaSearch" placeholder="Search bank, state, city or property…" />
-          <select id="stateFilter" aria-label="Filter by state">
-            <option value="">All states</option>
-          </select>
-          <select id="bankFilter" aria-label="Filter by bank">
-            <option value="">All banks</option>
-          </select>
-        </div>
-
-        <div class="demo-banner">
-          <strong>DEMO DATA — NOT REAL AUCTIONS</strong>
-          <span>All 18 properties, prices, dates and sample notices below are fictional examples for preview only. Do not rely on them to bid or make a payment.</span>
-        </div>
-
-        <div class="table-wrap">
-          <table class="auction-table">
-            <thead>
-              <tr>
-                <th>Property / Location</th>
-                <th>Bank / Authority</th>
-                <th>Reserve price</th>
-                <th>Auction date</th>
-                <th>EMD</th>
-                <th>Sample notice</th>
-              </tr>
-            </thead>
-            <tbody id="indiaAuctionRows"></tbody>
-          </table>
-        </div>
-        <p class="data-note" id="dataNote"></p>
+      <section class="notice-banner">
+        <span class="notice-symbol" aria-hidden="true">i</span>
+        <p><strong>Important:</strong> BidEstate is an information directory, not a bank or auction authority. Listings may be incomplete or change without notice. Always verify the original sale notice and current status directly with the issuing institution.</p>
       </section>
     </main>
 
-    <div class="search-panel" id="searchPanel" aria-hidden="true">
-      <button class="close-search" id="closeSearch" aria-label="Close search">×</button>
-      <div class="search-inner">
-        <p>SEARCH THE CATALOGUE</p>
-        <input type="search" placeholder="Search for art, design, watches…" id="searchInput" />
-      </div>
-    </div>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="#"><span class="brand-icon">B</span><span>bid<span>estate</span></span></a>
+      <span>© 2026 BidEstate. Independent auction information directory.</span>
+      <a href="login.html">Account & subscription</a>
+    </footer>
+
+    <dialog class="detail-dialog" id="detailDialog" aria-labelledby="detailTitle">
+      <button class="dialog-close" id="closeDetail" aria-label="Close property details">×</button>
+      <div id="detailContent"></div>
+    </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="script.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="site.js"></script>
   </body>
 </html>

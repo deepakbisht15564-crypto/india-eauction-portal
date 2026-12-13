@@ -1,0 +1,8 @@
+[functions.billing-webhook]
+verify_jwt = false
+
+[functions.collector-data]
+verify_jwt = false
+
+[functions.ingest-auctions]
+verify_jwt = false
