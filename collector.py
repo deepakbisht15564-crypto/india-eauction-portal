@@ -220,6 +220,7 @@ def parse_notice_text(text, source, notice_url):
         "inspectionDate": "See official notice",
         "possessionType": possession[:80] or "See official notice",
         "noticeUrl": notice_url,
+        "noticeSourceType": notice_source_type(notice_url),
         "sourceUrl": source["url"],
         "sourceName": source["name"],
         "lastVerifiedAt": datetime.now(timezone.utc).isoformat(),
@@ -277,6 +278,11 @@ def is_allowed_notice_url(url):
         return False
     host = parsed.hostname.lower()
     return any(host == domain or host.endswith("." + domain) for domain in ALLOWED_NOTICE_DOMAINS)
+
+
+def notice_source_type(url):
+    host = (urllib.parse.urlparse(url).hostname or "").lower()
+    return "aggregator" if host == "bankauctions.in" or host.endswith(".bankauctions.in") else "official"
 
 
 def fetch_url(url):
@@ -347,6 +353,32 @@ def notice_link_for(row, source):
     return ""
 
 
+def detail_link_for(row, source):
+    for cell in row:
+        for link in cell["links"]:
+            url = urllib.parse.urljoin(source["url"], link["href"])
+            label = " ".join(link["text"]).lower()
+            if (
+                is_source_url(url, source)
+                and not url.lower().split("?", 1)[0].endswith(".pdf")
+                and any(word in label for word in ("view", "details", "more"))
+            ):
+                return url
+    return ""
+
+
+def notice_link_from_page(parser, page_url, source):
+    for link in parser.links:
+        url = urllib.parse.urljoin(page_url, link["href"])
+        label = " ".join(link["text"]).lower()
+        if not (is_source_url(url, source) or is_allowed_notice_url(url)):
+            continue
+        is_pdf = url.lower().split("?", 1)[0].endswith(".pdf")
+        if is_pdf or "sale notice" in label or "auction notice" in label or "e-auction notice" in label:
+            return url
+    return ""
+
+
 def parse_table_rows(parser, source):
     found = []
     property_terms = ("propertydescription", "assetdescription", "nameofproperty", "propertyname", "property")
@@ -359,7 +391,7 @@ def parse_table_rows(parser, source):
             if property_column is None or date_column is None:
                 continue
             location_column = column_index(headers, ("location", "city", "district", "state"))
-            bank_column = column_index(headers, ("bankname", "bank", "financialinstitution"))
+            bank_column = column_index(headers, ("bankname", "bank", "financialinstitution", "institution"))
             reserve_column = column_index(headers, ("reserveprice", "reserveamount", "upsetprice"))
             emd_column = column_index(headers, ("emd", "earnestmoneydeposit"))
             area_column = column_index(headers, ("area", "builtuparea"))
@@ -371,7 +403,8 @@ def parse_table_rows(parser, source):
                 if not auction_date or auction_date.date() < datetime.now(timezone.utc).date():
                     continue
                 notice_url = notice_link_for(row, source)
-                if not notice_url:
+                detail_url = detail_link_for(row, source) if not notice_url else ""
+                if not notice_url and not detail_url:
                     continue
                 prop = values[property_column].strip()
                 if not prop or normalized(prop) in ("property", "propertydescription", "assetdescription"):
@@ -381,8 +414,8 @@ def parse_table_rows(parser, source):
                 reserve = values[reserve_column] if reserve_column is not None and reserve_column < len(values) else ""
                 emd = values[emd_column] if emd_column is not None and emd_column < len(values) else ""
                 area = values[area_column] if area_column is not None and area_column < len(values) else ""
-                digest = hashlib.sha256(f"{notice_url}|{auction_date.isoformat()}".encode()).hexdigest()[:12].upper()
-                found.append({
+                digest = hashlib.sha256(f"{notice_url or detail_url}|{auction_date.isoformat()}".encode()).hexdigest()[:12].upper()
+                listing = {
                     "id": f"LIVE-{digest}",
                     "property": prop[:180],
                     "location": location[:160] or "See official notice",
@@ -397,11 +430,15 @@ def parse_table_rows(parser, source):
                     "inspectionDate": "See official notice",
                     "possessionType": "See official notice",
                     "noticeUrl": notice_url,
+                    "noticeSourceType": notice_source_type(notice_url) if notice_url else "",
                     "sourceUrl": source["url"],
                     "sourceName": source["name"],
                     "lastVerifiedAt": datetime.now(timezone.utc).isoformat(),
                     "isDemo": False,
-                })
+                }
+                if detail_url:
+                    listing["_detailUrl"] = detail_url
+                found.append(listing)
     return found
 
 
@@ -449,7 +486,30 @@ def discover_source(source, robots_cache):
             for table in parser.tables:
                 if table and len(status["tableHeaders"]) < 3:
                     status["tableHeaders"].append([cell_text(cell)[:60] for cell in table[0][:12]])
-            listings.extend(parse_table_rows(parser, source))
+            table_listings = parse_table_rows(parser, source)
+            for listing in table_listings:
+                detail_url = listing.pop("_detailUrl", "")
+                if not detail_url:
+                    listings.append(listing)
+                    continue
+                try:
+                    if not parser_robots.can_fetch(USER_AGENT, detail_url):
+                        continue
+                    time.sleep(0.35)
+                    detail_final_url, _, detail_content = fetch_url(detail_url)
+                    if not is_source_url(detail_final_url, source):
+                        continue
+                    detail_parser = ListingPageParser()
+                    detail_parser.feed(detail_content.decode("utf-8", errors="replace"))
+                    notice_url = notice_link_from_page(detail_parser, detail_final_url, source)
+                    if not notice_url:
+                        continue
+                    listing["noticeUrl"] = notice_url
+                    listing["noticeSourceType"] = notice_source_type(notice_url)
+                    status["noticeFilesChecked"] += 1
+                    listings.append(listing)
+                except (urllib.error.URLError, OSError, ValueError):
+                    continue
 
             for link in parser.links:
                 notice_url = urllib.parse.urljoin(final_url, link["href"])

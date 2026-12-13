@@ -25,7 +25,7 @@ Each “Sample notice” opens a printable mock notice. The notice page and Exce
 
 ## Automatic collection and limits
 
-`auction_sources.json` lists free public bank auction portals and bank homepages. `collector.py` checks each site's `robots.txt`, follows same-site auction pages and sitemaps at a low request rate, reads structured HTML tables, and extracts text from readable PDF notices. It imports only future listings with an original notice link; it does not invent missing fields. `pypdf` is used for text-based PDF notices.
+`auction_sources.json` lists free public bank auction portals, bank homepages, and a public aggregator. `collector.py` checks each site's `robots.txt`, follows same-site auction pages and sitemaps at a low request rate, reads structured HTML tables, and extracts text from readable PDF notices. Aggregator listings are accepted only when a sale-notice link is found, and remain marked as aggregator-sourced. It imports only future listings with a notice link; it does not invent missing fields. `pypdf` is used for text-based PDF notices.
 
 Many bank portals are dynamic, require JavaScript/login, or publish scanned PDFs. Those sources may not yield listings until a source-specific adapter is added. Every automatically parsed listing must still be checked against its original notice; the collector cannot verify title, possession, withdrawal, or whether the auction is still active. If no listing is parsed, the site keeps clearly labelled fictional demo records rather than implying the demo data is real.
 

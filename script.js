@@ -150,7 +150,7 @@ function renderIndiaAuctions() {
       <td>${escapeHtml(item.reservePrice)}</td>
       <td>${escapeHtml(item.auctionDate)}</td>
       <td>${escapeHtml(item.emd)}</td>
-      <td><a class="notice-link" href="${escapeHtml(item.noticeUrl)}" ${item.isDemo ? "" : 'target="_blank" rel="noopener"'}>${item.isDemo ? "Sample notice" : "Official notice ↗"}</a></td>
+      <td><a class="notice-link" href="${escapeHtml(item.noticeUrl)}" ${item.isDemo ? "" : 'target="_blank" rel="noopener"'}>${item.isDemo ? "Sample notice" : item.noticeSourceType === "aggregator" ? "Listing notice ↗" : "Official notice ↗"}</a></td>
     </tr>
   `).join("") : '<tr><td colspan="6">No matching official listings found.</td></tr>';
 }
@@ -207,7 +207,7 @@ function downloadExcel() {
       <Data ss:Type="String">${escapeXml(item.inspectionDate)}</Data>
       <Data ss:Type="String">${escapeXml(item.emd)}</Data>
       <Data ss:Type="String">${escapeXml(item.possessionType)}</Data>
-      <Data ss:Type="String">${escapeXml(item.isDemo ? "DEMO ONLY - NOT A REAL SALE NOTICE" : "Automatically parsed; verify official notice")}</Data>
+      <Data ss:Type="String">${escapeXml(item.isDemo ? "DEMO ONLY - NOT A REAL SALE NOTICE" : item.noticeSourceType === "aggregator" ? "Aggregator listing; verify bank notice" : "Automatically parsed; verify official notice")}</Data>
       <Data ss:Type="String">${escapeXml(item.sourceName || "Demo data")}</Data>
       <Data ss:Type="String">${escapeXml(item.sourceUrl || "")}</Data>
       <Data ss:Type="String">${escapeXml(new URL(item.noticeUrl, window.location.href).href)}</Data>

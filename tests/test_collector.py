@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from collector import ListingPageParser, existing_live_listings, is_allowed_notice_url, parse_date, parse_notice_text, parse_table_rows
+from collector import ListingPageParser, existing_live_listings, is_allowed_notice_url, notice_link_from_page, parse_date, parse_notice_text, parse_table_rows
 
 
 class CollectorTests(unittest.TestCase):
@@ -78,6 +78,33 @@ class CollectorTests(unittest.TestCase):
     def test_notice_links_must_use_an_approved_auction_domain(self):
         self.assertTrue(is_allowed_notice_url("https://sbi.bank.in/sale-notice.pdf"))
         self.assertFalse(is_allowed_notice_url("https://unrelated.example/sale-notice.pdf"))
+
+    def test_listing_detail_must_link_to_a_sale_notice(self):
+        source = {
+            "name": "Public aggregator",
+            "url": "https://bankauctions.in/",
+            "bank": "See official notice",
+        }
+        markup = f"""
+        <table>
+          <tr><th>Institution</th><th>Property Details</th><th>City</th>
+              <th>Reserve Price</th><th>Auction Date</th><th>View</th></tr>
+          <tr><td>SBI</td><td>Flat in Sector 8, Haryana</td><td>Gurugram</td>
+              <td>₹50,00,000</td><td>{self.future_date}</td>
+              <td><a href="/property/123">View</a></td></tr>
+        </table>
+        """
+        parser = ListingPageParser()
+        parser.feed(markup)
+        candidate, = parse_table_rows(parser, source)
+        detail = ListingPageParser()
+        detail.feed('<a href="https://sbi.bank.in/sale-notice.pdf">Download Sale Notice</a>')
+
+        notice_url = notice_link_from_page(detail, "https://bankauctions.in/property/123", source)
+
+        self.assertEqual(candidate["bank"], "SBI")
+        self.assertEqual(candidate["_detailUrl"], "https://bankauctions.in/property/123")
+        self.assertEqual(notice_url, "https://sbi.bank.in/sale-notice.pdf")
 
 
 if __name__ == "__main__":
