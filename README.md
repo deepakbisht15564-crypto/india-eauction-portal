@@ -1,4 +1,4 @@
-# Hammer auction directory
+# India E-Auction Portal
 
 Static-first auction directory with a small Python server for serving the UI and auction JSON.
 
