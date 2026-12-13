@@ -1,6 +1,6 @@
 {
   "updatedAt": "2026-12-13T10:55:00+00:00",
-  "checkedAt": "2026-12-13T12:03:47.275066+00:00",
+  "checkedAt": "2026-12-13T12:08:05.214820+00:00",
   "isDemo": true,
   "note": "DEMO ONLY: No live notice could be parsed from the checked sources. Displayed sample properties are fictional and cannot be used to bid.",
   "sources": [
@@ -141,10 +141,54 @@
     {
       "name": "Bank of Baroda",
       "url": "https://bankofbaroda.bank.in/",
-      "available": false,
-      "pagesChecked": 0,
-      "listingsFound": 0,
-      "error": "<urlopen error [Errno 111] Connection refused>"
+      "available": true,
+      "pagesChecked": 5,
+      "pagesCheckedUrls": [
+        "https://bankofbaroda.bank.in/",
+        "https://bankofbaroda.bank.in/e-auction",
+        "https://bankofbaroda.bank.in/banking-mantra/others/videos/mega-e-auction",
+        "https://bankofbaroda.bank.in/e-auction#second-scroll",
+        "https://bankofbaroda.bank.in/e-auction/e-auction-notices"
+      ],
+      "tableRowsSeen": 0,
+      "tableHeaders": [],
+      "noticeFilesChecked": 4,
+      "noticePdfsWithText": 4,
+      "noticeParseDiagnostics": [
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        },
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        },
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        },
+        {
+          "hasAuctionDateLabel": false,
+          "auctionDateParsed": false,
+          "hasPropertyLabel": false,
+          "propertyValueFound": false,
+          "hasReserveLabel": false,
+          "dateExamples": []
+        }
+      ],
+      "listingsFound": 0
     },
     {
       "name": "HDFC Bank",
@@ -153,6 +197,53 @@
       "pagesChecked": 0,
       "listingsFound": 0,
       "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "name": "BankAuctions.in public aggregator",
+      "url": "https://bankauctions.in/",
+      "available": true,
+      "pagesChecked": 5,
+      "pagesCheckedUrls": [
+        "https://bankauctions.in/",
+        "https://bankauctions.in/support/",
+        "https://bankauctions.in/about-us/",
+        "https://bankauctions.in/privacy-policy/",
+        "https://bankauctions.in"
+      ],
+      "tableRowsSeen": 73,
+      "tableHeaders": [
+        [
+          "Listing ID",
+          "Institution",
+          "Property Details",
+          "City",
+          "Reserve Price",
+          "Auction Date",
+          "Application Last Date",
+          "View"
+        ],
+        [
+          "Sl. No",
+          "Date",
+          "Name of the bank",
+          "Approval from",
+          "Jurisdistion"
+        ],
+        [
+          "Listing ID",
+          "Institution",
+          "Property Details",
+          "City",
+          "Reserve Price",
+          "Auction Date",
+          "Application Last Date",
+          "View"
+        ]
+      ],
+      "noticeFilesChecked": 0,
+      "noticePdfsWithText": 0,
+      "noticeParseDiagnostics": [],
+      "listingsFound": 0
     }
   ],
   "auctions": [
